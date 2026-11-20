@@ -1,6 +1,92 @@
 {
   "components": {
     "schemas": {
+      "BatchGetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "BatchGetRequest",
+        "type": "object"
+      },
+      "BatchGetResponse": {
+        "properties": {
+          "items": {
+            "description": "Found movies, in the order requested",
+            "items": {
+              "$ref": "#/components/schemas/MovieSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "missing": {
+            "description": "Requested ids that don't exist (any more)",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "missing"
+        ],
+        "title": "BatchGetResponse",
+        "type": "object"
+      },
+      "GenreList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GenreOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "GenreList",
+        "type": "object"
+      },
+      "GenreOut": {
+        "properties": {
+          "movie_count": {
+            "title": "Movie Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "movie_count"
+        ],
+        "title": "GenreOut",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "service": {
@@ -18,6 +104,471 @@
           "service"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "LanguageList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "LanguageList",
+        "type": "object"
+      },
+      "LanguageOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "movie_count": {
+            "title": "Movie Count",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if the code isn't in our vocabulary yet",
+            "title": "Name"
+          },
+          "native_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Name"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "native_name",
+          "movie_count"
+        ],
+        "title": "LanguageOut",
+        "type": "object"
+      },
+      "MovieDetails": {
+        "description": "Everything about one movie. `poster_url` is the larger w500 image here.",
+        "properties": {
+          "external_ids": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "source -> id there, e.g. {'tmdb': '123'}",
+            "title": "External Ids",
+            "type": "object"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "original_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Language"
+          },
+          "original_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Title"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview"
+          },
+          "popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PopularityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "w342 image, or null when there is no poster",
+            "title": "Poster Url"
+          },
+          "production_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Production Countries",
+            "type": "array"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Date"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseOut"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "runtime_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Minutes"
+          },
+          "spoken_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spoken Languages",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "original_title",
+          "release_date",
+          "runtime_minutes",
+          "original_language",
+          "spoken_languages",
+          "genres",
+          "poster_url",
+          "popularity",
+          "rating",
+          "overview",
+          "production_countries",
+          "releases",
+          "external_ids",
+          "updated_at"
+        ],
+        "title": "MovieDetails",
+        "type": "object"
+      },
+      "MovieSummary": {
+        "description": "What a movie card needs. Genre and language CODES; the frontend has the names.",
+        "properties": {
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "original_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Language"
+          },
+          "original_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Title"
+          },
+          "popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PopularityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "w342 image, or null when there is no poster",
+            "title": "Poster Url"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Date"
+          },
+          "runtime_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Minutes"
+          },
+          "spoken_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spoken Languages",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "original_title",
+          "release_date",
+          "runtime_minutes",
+          "original_language",
+          "spoken_languages",
+          "genres",
+          "poster_url",
+          "popularity",
+          "rating"
+        ],
+        "title": "MovieSummary",
+        "type": "object"
+      },
+      "PopularityOut": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "source": {
+            "description": "Who measured it, e.g. 'tmdb' or 'fixture' (fictional)",
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "source",
+          "as_of"
+        ],
+        "title": "PopularityOut",
+        "type": "object"
+      },
+      "Problem": {
+        "description": "RFC 9457 problem details, as returned by every error response (for OpenAPI docs).",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "instance",
+          "request_id"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
+      "RatingOut": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mean",
+          "count",
+          "source",
+          "as_of"
+        ],
+        "title": "RatingOut",
         "type": "object"
       },
       "ReadyResponse": {
@@ -40,6 +591,32 @@
           "checks"
         ],
         "title": "ReadyResponse",
+        "type": "object"
+      },
+      "ReleaseOut": {
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Date"
+          }
+        },
+        "required": [
+          "country",
+          "release_date"
+        ],
+        "title": "ReleaseOut",
         "type": "object"
       }
     }
@@ -96,6 +673,143 @@
         "summary": "Readiness check (database reachable, migrations at head)",
         "tags": [
           "operations"
+        ]
+      }
+    },
+    "/v1/genres": {
+      "get": {
+        "operationId": "list_genres_v1_genres_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenreList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Genres with movie counts",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/languages": {
+      "get": {
+        "operationId": "list_languages_v1_languages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Original languages present in the catalog, most common first",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/movies/batch-get": {
+      "post": {
+        "description": "A read, sent as POST only because 100 ids don't fit comfortably in a URL. Safe to retry. Duplicate ids are returned once (first position wins).",
+        "operationId": "batch_get_v1_movies_batch_get_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchGetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchGetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid request"
+          }
+        },
+        "summary": "Up to 100 movies by id, in the requested order",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/movies/{movie_id}": {
+      "get": {
+        "operationId": "get_movie_v1_movies__movie_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "movie_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Movie Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovieDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No such movie"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid request"
+          }
+        },
+        "summary": "One movie's details",
+        "tags": [
+          "catalog"
         ]
       }
     }

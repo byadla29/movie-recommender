@@ -119,7 +119,8 @@ def test_deleting_a_movie_deletes_everything_about_it(session: Session) -> None:
             MovieCountry(
                 movie_id=movie.id, country_code="IN", kind="release", release_date=date(2024, 1, 12)
             ),
-            ExternalId(source="fixture", external_id="fx-001", movie_id=movie.id),
+            # A random id: the real "fx-001" may already be in your database (step 3.2).
+            ExternalId(source="fixture", external_id=f"test-{uuid.uuid4().hex}", movie_id=movie.id),
             SourceMetric(
                 movie_id=movie.id, source="fixture", metric="popularity", value=12.5, as_of=NOW
             ),
@@ -148,22 +149,28 @@ def test_a_genre_still_used_by_a_movie_cannot_be_deleted(session: Session) -> No
         session.execute(delete(Genre).where(Genre.slug == "thriller"))
 
 
+def _unused_tmdb_id() -> str:
+    # Never a real TMDB id, so it can't clash with movies imported into your database.
+    return f"test-{uuid.uuid4().hex}"
+
+
 def test_an_external_id_belongs_to_one_movie_only(session: Session) -> None:
     first, second = _movie(session), _movie(session, title="Another Film")
-    session.add(ExternalId(source="tmdb", external_id="12345", movie_id=first.id))
+    shared = _unused_tmdb_id()
+    session.add(ExternalId(source="tmdb", external_id=shared, movie_id=first.id))
     session.flush()
 
-    session.add(ExternalId(source="tmdb", external_id="12345", movie_id=second.id))
+    session.add(ExternalId(source="tmdb", external_id=shared, movie_id=second.id))
     with pytest.raises(IntegrityError, match="pk_external_ids"):
         session.flush()
 
 
 def test_a_movie_has_at_most_one_id_per_source(session: Session) -> None:
     movie = _movie(session)
-    session.add(ExternalId(source="tmdb", external_id="1", movie_id=movie.id))
+    session.add(ExternalId(source="tmdb", external_id=_unused_tmdb_id(), movie_id=movie.id))
     session.flush()
 
-    session.add(ExternalId(source="tmdb", external_id="2", movie_id=movie.id))
+    session.add(ExternalId(source="tmdb", external_id=_unused_tmdb_id(), movie_id=movie.id))
     with pytest.raises(IntegrityError, match="uq_external_ids_movie_id_source"):
         session.flush()
 

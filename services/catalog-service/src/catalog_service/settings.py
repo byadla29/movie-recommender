@@ -28,6 +28,10 @@ class Settings(BaseSettings):
 
     alembic_ini_path: Path = SERVICE_ROOT / "alembic.ini"
 
+    # Poster URLs are built at read time: <base>/<size><poster_path>. Only this base is ever
+    # used, and stored paths can't contain a host (DB check), so we never link elsewhere.
+    poster_base_url: str = "https://image.tmdb.org/t/p"
+
 
 @lru_cache
 def get_settings() -> Settings:

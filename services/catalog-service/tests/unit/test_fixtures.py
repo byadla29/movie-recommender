@@ -49,7 +49,7 @@ def test_a_record_carries_every_field() -> None:
     assert first.release_date == date(2021, 3, 12)
     assert first.genres == {"drama", "family"}
     assert first.releases == {"IN": date(2021, 3, 12), "US": date(2021, 3, 13)}
-    assert first.metrics == {"popularity": 41.2, "vote_count": 1840}
+    assert first.metrics == {"popularity": 41.2, "vote_average": 7.8, "vote_count": 1840}
     assert first.poster_path is None
 
 

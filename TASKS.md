@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.3 — read API: movie details, batch-get, genres, languages.**
+Next step: **3.4 — search & browse (full-text + trigram, filters, sort, pagination).**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -122,7 +122,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 
 - [x] 3.1 catalog-service schema (Alembic 0002) + pg_trgm
 - [x] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
-- [ ] 3.3 Read API: movie details, batch-get, genres, languages
+- [x] 3.3 Read API: movie details, batch-get, genres, languages
 - [ ] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
 - [ ] 3.5 TMDB import command (bounded, rate-limited, attribution, licence note) — needs TMDB key
 - [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
@@ -142,6 +142,12 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.2 | catalog-service integration tests vs Compose Postgres | 33 passed (5 new: first import inserts 30 + run row, all details stored, **second import 0 inserted / 30 skipped, same ids**, changed movie updated in place, failed import writes nothing + run marked `failed`) |
 | 3.2 | **found problem** while testing | integration tests hung: on this Windows machine `localhost` now tries IPv6 first (≈2 s stall, then IPv4) and Alembic's connection had **no timeout**, so it waited forever. Fixed: Alembic uses the app's 2 s connect timeout; local examples use `127.0.0.1` (0.18 s) |
 | 3.2 | rebuilt container: `catalog import-fixtures` ×2 | run 1: 30 inserted; run 2: 0 inserted, 30 up to date; DB: 30 movies, 30 external ids, 18 genres, 63 movie-genre links, 60 metrics, 2 `succeeded` import runs with licence note; te 8 / hi 8 / ta 7 / en 7 |
+| 3.3 | catalog-service ruff check/format, mypy (src, strict); OpenAPI export `--check` | clean; contract regenerated (+4 endpoints, shared `Problem` schema) |
+| 3.3 | catalog-service unit tests | 66 passed (20 new: source preference tmdb > fixture, MovieLens never shown, rating mean+count from one source, 0 votes → no rating, poster URLs; API with fake repository: full details shape, nulls/empty lists, 404/422 problem+json, batch order/missing/duplicates, 5 bad batch bodies, genres, language names; every `$ref` resolves, all reads public) |
+| 3.3 | catalog-service integration tests vs Compose Postgres | 38 passed (5 new on the 30 fixtures: details, **batch-get = 6 SELECTs for 1 and for 30 movies**, adult titles invisible everywhere, genre counts (drama 12), languages hi 8/te 8/en 7/ta 7) |
+| 3.3 | **found problem** in older tests | 3.1 schema tests used fixed ids (`fixture/fx-001`, TMDB `12345`/`1`/`2`) that clash with real imported data → random `test-…` ids; tests no longer assume an empty database |
+| 3.3 | fixtures gained a made-up `vote_average`; rebuilt container, `catalog import-fixtures` | `0 inserted, 30 updated` (update path exercised for real) |
+| 3.3 | real HTTP on :8002 | details 200 with fixture-labelled popularity/rating, `poster_url` null; batch `[fx-001, unknown, fx-001]` → 1 item + 1 missing; unknown id 404 problem+json; `abc` 422; genres with counts; languages with correct native names (UTF-8 verified byte-wise) |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

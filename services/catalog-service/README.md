@@ -2,13 +2,17 @@
 
 Owns movie metadata, genres, languages, countries, provider metrics, search and
 import jobs (see `docs/architecture.md`). Phase 3 so far: catalog schema and the fixture
-import command; the read/search API comes in steps 3.3–3.4.
+import command, and the read API; search comes in step 3.4.
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /health` | Liveness: process is up (no dependencies checked) |
 | `GET /ready` | Readiness: database reachable and migrations at head |
 | `GET /docs` | Swagger UI (local only) |
+| `GET /v1/movies/{id}` | One movie's details (public) |
+| `POST /v1/movies/batch-get` | Up to 100 movies by id, in the requested order, plus `missing` |
+| `GET /v1/genres` | Genres with movie counts |
+| `GET /v1/languages` | Original languages in the catalog with counts |
 
 ## Develop (outside Docker)
 
@@ -52,7 +56,9 @@ uv run catalog import-fixtures --file my.json   # another file in the same forma
 
 ```
 src/catalog_service/
-  api/            HTTP routes (thin)
+  api/            HTTP routes (thin) + response shapes
+  domain/         pure rules: which source's number to show, poster URLs
+  repositories/   SQL for reads (6 queries for any batch: no N+1)
   importing/      fixture reader (validation), idempotent writer, import-run bookkeeping
   fixtures/       our fictional movies (JSON)
   vocab/          copies of contracts/vocab (scripts/sync-vocab.sh; never edit by hand)

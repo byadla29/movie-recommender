@@ -93,11 +93,46 @@ GET /v1/me/watchlist?limit=2
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/v1/movies` | public | Search/browse: `q`, `genre`, `language`, `country`, `year_from`, `year_to`, `sort=relevance\|popularity\|release_date\|rating`, `limit`, `cursor` |
-| GET | `/v1/movies/{id}` | public | Movie details |
-| POST | `/v1/movies/batch-get` | public | Body `{"ids": [...]}` (≤100) → movies in requested order, `missing` list |
-| GET | `/v1/genres` | public | Genre vocabulary |
-| GET | `/v1/languages` | public | Languages present in catalog with counts |
+| GET | `/v1/movies/{id}` | public | Movie details ✅ built (step 3.3) |
+| POST | `/v1/movies/batch-get` | public | Body `{"ids": [...]}` (1–100) → movies in requested order, `missing` list ✅ |
+| GET | `/v1/genres` | public | All genres with movie counts (0 allowed), by name ✅ |
+| GET | `/v1/languages` | public | Original languages present in the catalog with counts, most common first ✅ |
 | GET | `/v1/internal/movie-features` | 🔑 | Feature export: `updated_since`, `cursor`, `limit≤1000` |
+
+**As built (step 3.3).** Rules shared by every movie response:
+- Genres and languages are **codes** (`"te"`, `"science-fiction"`); names come from the
+  vocabulary (the frontend has a copy; `/v1/genres` and `/v1/languages` include names too).
+- `popularity` and `rating` always carry `source` and `as_of`, or are `null`. Source order:
+  `tmdb`, then `fixture` (= fictional demo data, must be labelled as such). A rating's mean and
+  count come from the **same** source; a mean from 0 votes is not shown. MovieLens numbers
+  are not shown (other scale; Phase 4 decides).
+- `poster_url` is built at read time from a relative path: `w342` on cards (batch-get),
+  `w500` on details; `null` when there is no poster (all fixture movies).
+- Adult titles are treated as nonexistent (404 / listed in `missing` / not counted).
+- batch-get is a read sent as POST (100 ids don't fit nicely in a URL): safe to retry.
+  Duplicate ids are returned once. Any number of ids costs 6 SQL queries (no N+1).
+- Errors: unknown id → 404 problem+json; malformed id, empty/over-100 list or unknown body
+  field → 422 with `errors[].loc`.
+
+```http
+GET /v1/movies/09803407-d310-4add-a0b4-7adfdaedca35
+→ 200
+{ "id": "09803407-…", "title": "The Lantern Keeper", "original_title": "Deepam Kaavali",
+  "release_date": "2021-03-12", "runtime_minutes": 148, "original_language": "te",
+  "spoken_languages": ["te"], "genres": ["drama", "family"], "poster_url": null,
+  "popularity": {"value": 41.2, "source": "fixture", "as_of": "2026-11-20T00:00:00Z"},
+  "rating": {"mean": 7.8, "count": 1840, "source": "fixture", "as_of": "2026-11-20T00:00:00Z"},
+  "overview": "A retired lighthouse keeper…", "production_countries": ["IN"],
+  "releases": [{"country": "IN", "release_date": "2021-03-12"},
+               {"country": "US", "release_date": "2021-03-13"}],
+  "external_ids": {"fixture": "fx-001"}, "updated_at": "2026-11-20T21:54:07.152729Z" }
+
+POST /v1/movies/batch-get   {"ids": ["09803407-…", "00000000-0000-4000-8000-000000000000"]}
+→ 200 { "items": [ { …card fields only… } ], "missing": ["00000000-0000-4000-8000-000000000000"] }
+
+GET /v1/languages
+→ 200 { "items": [ {"code": "hi", "name": "Hindi", "native_name": "हिन्दी", "movie_count": 8}, … ] }
+```
 
 Imports are **CLI commands**, not HTTP endpoints (smaller attack surface):
 `uv run catalog import-tmdb --languages te,en,hi --max 5000`.

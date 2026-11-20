@@ -122,7 +122,11 @@ def test_imported_movie_has_all_its_details(empty_catalog: Session, fixture: Fix
             SourceMetric.movie_id == movie_id
         )
     ).all()
-    assert set(metrics) == {("fixture", "popularity", 77.9), ("fixture", "vote_count", 5210)}
+    assert set(metrics) == {
+        ("fixture", "popularity", 77.9),
+        ("fixture", "vote_average", 6.9),
+        ("fixture", "vote_count", 5210),
+    }
 
 
 def test_importing_twice_creates_no_duplicates(empty_catalog: Session, fixture: FixtureSet) -> None:
