@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.2 — fictional fixture movies + idempotent import command.**
+Next step: **3.3 — read API: movie details, batch-get, genres, languages.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -121,7 +121,7 @@ merged). Decisions: MovieLens import **deferred to Phase 4** (used for evaluatio
 initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 
 - [x] 3.1 catalog-service schema (Alembic 0002) + pg_trgm
-- [ ] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
+- [x] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
 - [ ] 3.3 Read API: movie details, batch-get, genres, languages
 - [ ] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
 - [ ] 3.5 TMDB import command (bounded, rate-limited, attribution, licence note) — needs TMDB key
@@ -137,6 +137,11 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.1 | catalog-service unit tests | 20 passed (6 new: tables, cascades, genre RESTRICT, no FKs outside the service, generated search column, indexes) |
 | 3.1 | catalog-service integration tests vs Compose Postgres | 28 passed (23 new: models = migration incl. computed tsvector + trigram GIN, downgrade/upgrade, pg_trgm enabled by `catalog_svc`, search words from both titles, cascade delete, genre in use can't be deleted, external-id uniqueness ×2, 14 invalid rows rejected, finished import accepted) |
 | 3.1 | old container vs migrated DB → rebuilt container | `/ready` 503 "at 0002, expected 0001" → 200 ready; 8 tables owned by `catalog_svc`; 0 movies |
+| 3.2 | catalog-service ruff check/format, mypy (src, strict); `sync-vocab.sh --check` | clean; catalog-service now has its own vocab copies |
+| 3.2 | catalog-service unit tests | 46 passed (26 new: bundled file valid, 8/8/7/7 languages, every genre used, record fields, 7 meaning problems, 9 shape problems with locations incl. NaN/Infinity and typo'd keys, all problems reported together, licence note required, CLI: invalid file never touches the DB, missing file, bad usage exit 2) |
+| 3.2 | catalog-service integration tests vs Compose Postgres | 33 passed (5 new: first import inserts 30 + run row, all details stored, **second import 0 inserted / 30 skipped, same ids**, changed movie updated in place, failed import writes nothing + run marked `failed`) |
+| 3.2 | **found problem** while testing | integration tests hung: on this Windows machine `localhost` now tries IPv6 first (≈2 s stall, then IPv4) and Alembic's connection had **no timeout**, so it waited forever. Fixed: Alembic uses the app's 2 s connect timeout; local examples use `127.0.0.1` (0.18 s) |
+| 3.2 | rebuilt container: `catalog import-fixtures` ×2 | run 1: 30 inserted; run 2: 0 inserted, 30 up to date; DB: 30 movies, 30 external ids, 18 genres, 63 movie-genre links, 60 metrics, 2 `succeeded` import runs with licence note; te 8 / hi 8 / ta 7 / en 7 |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

@@ -61,7 +61,9 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
 
 ### 2.5 Synthetic / fictional fixtures (ours)
 - ~30 fictional movies (made-up titles, languages, genres) + scripted synthetic users.
-- Committed to `data/fixtures/` — we own them, so no license issue.
+- Committed in `services/catalog-service/src/catalog_service/fixtures/movies.v1.json`
+  (inside the service so its Docker image contains them) — we own them, so no license issue.
+  Loaded with `catalog import-fixtures` (idempotent; recorded in `import_runs`).
 - Purpose: deterministic tests and demos. **Never evidence of real-world quality.**
 
 ## 3. Normalization rules

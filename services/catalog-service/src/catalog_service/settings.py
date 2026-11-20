@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "ci", "production"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    # e.g. postgresql+psycopg://catalog_svc:<password>@localhost:5433/catalog_db
+    # e.g. postgresql+psycopg://catalog_svc:<password>@127.0.0.1:5433/catalog_db
+    # (127.0.0.1, not "localhost": on Windows localhost tries IPv6 first and can stall.)
     database_url: SecretStr
     db_connect_timeout_seconds: int = 2
 

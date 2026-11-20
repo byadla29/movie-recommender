@@ -45,7 +45,12 @@ def run_migrations_online() -> None:
     if external is not None:
         _run_with(external)
         return
-    engine = create_engine(_database_url(), poolclass=pool.NullPool)
+    # Same connect timeout as the app: an unreachable database must fail fast, not hang.
+    engine = create_engine(
+        _database_url(),
+        poolclass=pool.NullPool,
+        connect_args={"connect_timeout": get_settings().db_connect_timeout_seconds},
+    )
     with engine.connect() as connection:
         _run_with(connection)
 

@@ -1,7 +1,8 @@
 # catalog-service
 
 Owns movie metadata, genres, languages, countries, provider metrics, search and
-import jobs (see `docs/architecture.md`). Phase 1: operational skeleton only.
+import jobs (see `docs/architecture.md`). Phase 3 so far: catalog schema and the fixture
+import command; the read/search API comes in steps 3.3–3.4.
 
 | Endpoint | Purpose |
 |---|---|
@@ -24,11 +25,39 @@ uv run uvicorn catalog_service.main:create_app --factory --reload --port 8002
 RUN_INTEGRATION=1 uv run pytest tests/integration
 ```
 
+Use `127.0.0.1`, not `localhost`, in `DATABASE_URL`: on Windows `localhost` tries IPv6 first,
+which Docker's port mapping may answer only after a timeout.
+
+## Import commands
+
+```bash
+# inside Docker (after `docker compose up -d --build`):
+docker compose exec catalog-service catalog import-fixtures
+# or outside Docker, with .env set up:
+uv run catalog import-fixtures                  # bundled fictional movies
+uv run catalog import-fixtures --file my.json   # another file in the same format
+```
+
+* Loads the 30 **fictional** movies in `src/catalog_service/fixtures/movies.v1.json`
+  (8 Telugu, 8 Hindi, 7 Tamil, 7 English). Made up by this project, so no licence issues.
+* **Safe to run again**: movies are matched by their source id (`external_ids`), so a second
+  run reports `0 inserted, 30 already up to date` and creates no duplicates.
+* The whole file is validated first (shape + vocabulary codes); an invalid file is rejected
+  with every problem listed and never touches the database.
+* Each run is recorded in `import_runs` (status, counts, licence note). The movies are written
+  all-or-nothing: if one fails, none of that run's changes are kept and the run is `failed`.
+* Movies removed from the file are **not** deleted from the catalog (imports only add/update).
+
 ## Layout
 
 ```
 src/catalog_service/
   api/            HTTP routes (thin)
+  importing/      fixture reader (validation), idempotent writer, import-run bookkeeping
+  fixtures/       our fictional movies (JSON)
+  vocab/          copies of contracts/vocab (scripts/sync-vocab.sh; never edit by hand)
+  cli.py          the `catalog` command
+  models.py       ORM tables (migration 0002)
   readiness.py    readiness logic (pure, testable)
   request_context.py, logging_config.py, errors.py, settings.py, db.py
 migrations/       Alembic (this service's database only)
