@@ -1,7 +1,7 @@
 # TASKS
 
-Current phase: **Phase 2 — Identity & onboarding (complete on branch `phase-2`; PR to `main` pending)**
-Next step: **Owner opens the `phase-2` → `main` pull request and checks CI. Then propose the Phase 3 plan (catalog & UX).**
+Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
+Next step: **3.2 — fictional fixture movies + idempotent import command.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -116,11 +116,27 @@ Frontend (needs Clerk development keys in `frontend/.env.local`):
 | 2.9 | privacy toggle (Turn on/off) | **not exercised manually** (no consent PUT in logs); covered by automated tests only |
 
 ## Phase 3 — Catalog & UX
-- [ ] Catalog schema + fixture import
-- [ ] TMDB + MovieLens import CLIs (idempotent, license-noted)
-- [ ] Search/details/batch-get/vocab endpoints
-- [ ] Watchlist
-- [ ] Search, details, watchlist pages; popular rows on homepage
+Approved 2026-11-20 as 9 steps, one commit each, on branch `phase-3` (from `main` after PR #2
+merged). Decisions: MovieLens import **deferred to Phase 4** (used for evaluation there);
+initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
+
+- [x] 3.1 catalog-service schema (Alembic 0002) + pg_trgm
+- [ ] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
+- [ ] 3.3 Read API: movie details, batch-get, genres, languages
+- [ ] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
+- [ ] 3.5 TMDB import command (bounded, rate-limited, attribution, licence note) — needs TMDB key
+- [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
+- [ ] 3.7 Frontend: search page + movie details page
+- [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), TMDB attribution, `/about/data`
+- [ ] 3.9 Phase 3 acceptance checks + docs
+
+### Verified (Phase 3)
+| Step | Check | Result |
+|---|---|---|
+| 3.1 | catalog-service ruff check/format, mypy (src, strict) | clean |
+| 3.1 | catalog-service unit tests | 20 passed (6 new: tables, cascades, genre RESTRICT, no FKs outside the service, generated search column, indexes) |
+| 3.1 | catalog-service integration tests vs Compose Postgres | 28 passed (23 new: models = migration incl. computed tsvector + trigram GIN, downgrade/upgrade, pg_trgm enabled by `catalog_svc`, search words from both titles, cascade delete, genre in use can't be deleted, external-id uniqueness ×2, 14 invalid rows rejected, finished import accepted) |
+| 3.1 | old container vs migrated DB → rebuilt container | `/ready` 503 "at 0002, expected 0001" → 200 ready; 8 tables owned by `catalog_svc`; 0 movies |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
@@ -163,7 +179,7 @@ Frontend (needs Clerk development keys in `frontend/.env.local`):
 | P2-k | Onboarding = one page, four fieldsets, real `<form>` + Server Action (works without JS); 5 ordered language slots; quick checks in the BFF, user-service authoritative; preferences then consent as two idempotent PUTs; idempotent PUTs retried once; `/home` redirects to `/onboarding` on 404; frontend gets vocab copies via `sync-vocab.sh` | Step 2.8 |
 
 ## Blockers / needs from owner
-- Phase 3: TMDB API key (fixtures work without it).
+- Step 3.5: TMDB API key (free, non-commercial) in a git-ignored file; steps 3.1–3.4 and 3.6–3.8 work with fixtures.
 
 ## Known issues / risks
 - Vitest fails on Windows when the shell cwd has a lowercase drive letter (`c:\`); run from `C:\` (see README).

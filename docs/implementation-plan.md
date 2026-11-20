@@ -64,7 +64,8 @@ Timeline assumes **~10–15 hours/week**, solo, learning as we go. Weeks are rou
   cannot read user B's data (test); onboarding persists and redirects to `/home` placeholder.
 
 ### Phase 3 — Catalog & UX · ~3 weeks · depends on Phase 2, D2
-- catalog schema, fixture import, TMDB import CLI (bounded), MovieLens links/aggregates import.
+- catalog schema, fixture import, TMDB import CLI (bounded, ~5k titles te/hi/ta/en).
+  MovieLens links/aggregates import **moved to Phase 4** (decided 2026-11-20: only needed for evaluation).
 - Search (FTS + trigram), details, batch-get, genres/languages endpoints.
 - Watchlist in user-service (validates movie via catalog).
 - Frontend: search page, details page, watchlist page, homepage with *catalog-popularity* rows.
@@ -76,6 +77,7 @@ Timeline assumes **~10–15 hours/week**, solo, learning as we go. Weeks are rou
   preference matching, content vectors + `/similar`, hybrid ranking (c = 0 path), MMR,
   language floor, explanations, `/v1/me/home`, request/item logging.
 - Frontend rows with reasons and proxy badges; BFF fallback on reco failure.
+- MovieLens download (checksum, `data/raw/`) + links/aggregate import (moved here from Phase 3).
 - Offline evaluation CLI on MovieLens (popularity vs content vs hybrid).
 - **Acceptance:** unit tests in `recommendation-design.md` §8 pass; homepage shows ≥4
   labeled rows for a new user; stopping reco container still renders popular rows;
