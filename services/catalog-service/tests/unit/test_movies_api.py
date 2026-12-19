@@ -21,6 +21,7 @@ LANTERN = MovieData(
     original_title="Deepam Kaavali",
     overview="A retired lighthouse keeper...",
     release_date=date(2021, 3, 12),
+    release_year=2021,
     runtime_minutes=148,
     original_language="te",
     poster_path="/lantern.jpg",
@@ -42,6 +43,7 @@ FERRY = MovieData(
     original_title=None,
     overview=None,
     release_date=None,
+    release_year=None,
     runtime_minutes=None,
     original_language="te",
     poster_path=None,
@@ -81,12 +83,18 @@ def test_movie_details(api: TestClient) -> None:
         "original_title": "Deepam Kaavali",
         "overview": "A retired lighthouse keeper...",
         "release_date": "2021-03-12",
+        "release_year": 2021,
         "runtime_minutes": 148,
         "original_language": "te",
         "spoken_languages": ["te"],
         "genres": ["drama", "family"],
         "poster_url": "https://image.tmdb.org/t/p/w500/lantern.jpg",
-        "popularity": {"value": 41.2, "source": "fixture", "as_of": "2026-11-20T00:00:00Z"},
+        "popularity": {
+            "value": 41.2,
+            "metric": "popularity",
+            "source": "fixture",
+            "as_of": "2026-11-20T00:00:00Z",
+        },
         "rating": {
             "mean": 7.8,
             "count": 1840,
@@ -171,3 +179,24 @@ def test_languages_get_names_from_the_vocabulary(api: TestClient) -> None:
         {"code": "te", "name": "Telugu", "native_name": "తెలుగు", "movie_count": 2},
         {"code": "xx", "name": None, "native_name": None, "movie_count": 1},
     ]
+
+
+def test_a_movie_known_only_by_its_year(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from dataclasses import replace
+
+    year_only = replace(
+        FERRY,
+        release_year=2017,
+        metrics={("wikidata", "sitelinks"): MetricValue(26, NOW)},
+    )
+    monkeypatch.setitem(CATALOG, FERRY.id, year_only)
+
+    body = api.get(f"/v1/movies/{FERRY.id}").json()
+
+    assert (body["release_date"], body["release_year"]) == (None, 2017)  # no invented day
+    assert body["popularity"] == {
+        "value": 26.0,
+        "metric": "sitelinks",
+        "source": "wikidata",
+        "as_of": "2026-11-20T00:00:00Z",
+    }

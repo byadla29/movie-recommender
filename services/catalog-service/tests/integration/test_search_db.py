@@ -216,3 +216,22 @@ def test_search_in_telugu_script(
     session.flush()
 
     assert _titles(client, f"q={q}") == ["The Lantern Keeper"]
+
+
+def test_a_film_known_only_by_its_year_is_filtered_and_sorted_by_that_year(
+    client: TestClient, session: Session, fixture_movies: dict[str, uuid.UUID]
+) -> None:
+    # The Salt Weaver: we now pretend only its year (2018) is known.
+    session.execute(
+        update(Movie)
+        .where(Movie.id == fixture_movies["fx-017"])
+        .values(release_date=None, release_year=2018)
+    )
+    session.flush()
+
+    assert "The Salt Weaver" in _titles(client, "year_from=2018&year_to=2018&limit=100")
+    assert "The Salt Weaver" not in _titles(client, "year_from=2019&limit=100")
+    newest = _all_pages(client, "sort=release_date", limit=30)
+    in_2018 = [t for t in newest if t in {"The Salt Weaver", "Brothers of the Red Soil"}]
+    # Brothers of the Red Soil: 2018-04-20 (exact). Year-only sorts as 1 Jan, so after it.
+    assert in_2018 == ["Brothers of the Red Soil", "The Salt Weaver"]

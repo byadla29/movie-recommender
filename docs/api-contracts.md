@@ -154,6 +154,12 @@ GET /v1/movies?q=baahu&language=te&limit=1
 }
 ```
 
+**Changes in step 3.5a** (additive): every movie has `release_year` (set whenever the year
+is known; `release_date` only when the exact day is). `popularity` gains `metric`:
+`"sitelinks"` for Wikidata (= Wikipedia language editions with an article on the film) or
+`"popularity"` for fixtures; different metrics are different kinds of number. Year filters
+use `release_year`; `sort=release_date` places a year-only film at 1 January of its year.
+
 **Search & browse as built (step 3.4)** — replaces the earlier "offset for relevance" plan:
 - `q` (1–100 chars): a movie matches if **every typed word starts a word** of its title or
   original title (full text, prefix: `lant` finds Lantern), **or** the text **resembles** the

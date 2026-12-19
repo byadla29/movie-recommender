@@ -15,7 +15,8 @@ class MovieRecord:
     original_language: str
     original_title: str | None = None
     overview: str | None = None
-    release_date: date | None = None
+    release_date: date | None = None  # only when known to the exact day
+    release_year: int | None = None  # when only the year is known (derived from the date if set)
     runtime_minutes: int | None = None
     poster_path: str | None = None
     genres: frozenset[str] = frozenset()

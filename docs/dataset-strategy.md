@@ -34,7 +34,11 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
   (Telugu coverage is sparse); ratings ≠ watching; heavily skewed to popular Western titles.
 - **Repo rule:** never committed. Download script verifies checksum into `data/raw/` (git-ignored).
 
-### 2.2 TMDB API (The Movie Database)
+### 2.2 TMDB API (The Movie Database): **not used** (see ADR 0002)
+> **Decision 2026-12-19:** TMDB's terms forbid use "in connection with … a machine learning
+> (ML) or artificial intelligence (AI) based Application". We are a recommender, so real movie
+> data comes from Wikidata (§2.3) instead. The original assessment is kept below.
+
 - **Content:** rich metadata incl. languages, countries, release dates by country,
   posters, a `popularity` score, `vote_average`/`vote_count`, `/discover` filters
   (`with_original_language`, `region`).
@@ -49,11 +53,19 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
   regional**; community-sourced metadata may be incomplete for regional films.
 - **Repo rule:** API key only in `.env`; imported data lives in Postgres, not Git.
 
-### 2.3 Wikidata
-- **Content:** structured film facts (language, country, genre, IDs). **License: CC0**
-  (public domain dedication) — the most permissive option.
-- **Our use:** optional enrichment/fallback; good for license-clean sample fixtures.
-- **Limitations:** uneven coverage; genre taxonomy differs from TMDB (needs mapping).
+### 2.3 Wikidata: **primary source of real movie metadata** (ADR 0002)
+- **Content:** structured film facts (labels incl. native-script titles, language, country,
+  genre, release dates with precision, runtime, IMDb id, number of Wikipedia sitelinks).
+  **License: CC0** (public domain dedication): the most permissive option, ML use allowed.
+- **Measured coverage (2026-12-19):** films with that original language: Telugu 7,299,
+  Hindi 8,157, Tamil 6,667, English 73,216. In the top 50 Telugu films (by sitelinks) all
+  have English + Telugu labels, description, country, IMDb id; 33 have runtime; 25 are dated
+  only to the year. English titles are often labelled `mul` (multilingual), not `en`.
+- **Access rules:** query service needs a User-Agent with the owner's contact (requests
+  without it get HTTP 403); one query at a time; 60-second query limit, so fetch in batches.
+- **Our use:** popularity proxy = `sitelinks` (labelled as such); no posters or ratings.
+- **Limitations:** genre labels need mapping to our slugs; release countries rarely recorded
+  for Indian films; descriptions are one-liners.
 
 ### 2.4 IMDb non-commercial datasets
 - **Terms (summary):** personal and non-commercial use only; no republishing.

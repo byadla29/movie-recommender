@@ -22,6 +22,7 @@ def _movie(metrics: dict[tuple[str, str], MetricValue]) -> MovieData:
         original_title=None,
         overview=None,
         release_date=None,
+        release_year=None,
         runtime_minutes=None,
         original_language="te",
         poster_path=None,
@@ -88,3 +89,28 @@ def test_poster_url_is_built_from_our_base_and_a_relative_path() -> None:
 
     assert url == "https://image.tmdb.org/t/p/w342/abc123.jpg"
     assert poster_url("https://image.tmdb.org/t/p", "w342", None) is None
+
+
+def test_wikidata_popularity_is_labelled_as_sitelinks() -> None:
+    popularity = pick_popularity(_movie({("wikidata", "sitelinks"): MetricValue(48, NOV)}))
+
+    assert popularity is not None
+    assert (popularity.value, popularity.metric, popularity.source) == (48, "sitelinks", "wikidata")
+
+
+def test_a_wikidata_metric_with_the_wrong_name_is_not_popularity() -> None:
+    # Wikidata's popularity number is "sitelinks"; a stray "popularity" row from it is ignored.
+    assert pick_popularity(_movie({("wikidata", "popularity"): MetricValue(5, NOV)})) is None
+
+
+def test_wikidata_is_preferred_over_fictional_fixture_numbers() -> None:
+    movie = _movie(
+        {
+            ("fixture", "popularity"): MetricValue(41.2, NOV),
+            ("wikidata", "sitelinks"): MetricValue(12, NOV),
+        }
+    )
+
+    popularity = pick_popularity(movie)
+
+    assert popularity is not None and popularity.source == "wikidata"

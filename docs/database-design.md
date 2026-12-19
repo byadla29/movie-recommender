@@ -87,6 +87,12 @@ the catalog, hydration returns "unavailable" and the UI hides/flags it.
 
 ## 3. catalog-service (`catalog_db`)
 
+> **Migration 0003 (step 3.5a):** adds `release_year`, allows source `wikidata`, and renames
+> every CHECK constraint: 0002 had created them as `ck_<table>_ck_<table>_<name>` (the naming
+> convention prefixed full names a second time). An integration test now compares CHECK
+> constraint names in the database with the models, because Alembic's model-vs-migration
+> comparison ignores CHECK constraints. New migrations wrap explicit names in `op.f()`.
+
 Implemented in migration `0002` (Phase 3, step 3.1). Changes from the Phase 0 draft:
 `movie_languages(kind)` became `movie_spoken_languages` (the original language already
 lives in `movies.original_language`, so storing it twice could only disagree);
@@ -98,7 +104,8 @@ movies (
   title             text NOT NULL CHECK (length 1..500),
   original_title    text NULL,
   overview          text NULL,
-  release_date      date NULL,
+  release_date      date NULL,             -- only when known to the exact day
+  release_year      smallint NULL CHECK (1870..2100; = year of release_date when that is set),
   runtime_minutes   smallint NULL CHECK (1..1000),
   original_language varchar(3) NULL CHECK (~ '^[a-z]{2,3}$'),
   poster_path       text NULL CHECK (~ '^/[A-Za-z0-9._-]{1,200}$'),  -- relative path only; URL built at read time
@@ -130,6 +137,8 @@ external_ids (
 )
 
 source_metrics (                        -- provenance-preserving numeric signals
+                                        -- sources: tmdb (allowed, not imported), movielens,
+                                        -- fixture, wikidata (metric "sitelinks"); migration 0003
   movie_id FK CASCADE, source CHECK IN ('tmdb','movielens','fixture'),
   metric text CHECK (~ '^[a-z][a-z_]{0,39}$'),   -- e.g. 'popularity', 'vote_count'
   value double precision NOT NULL CHECK (not NaN, not ±Infinity),

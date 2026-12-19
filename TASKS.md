@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.5 — TMDB import command (needs the TMDB read access token in root `.env`).**
+Next step: **3.5-fix — repair user-service's doubled check-constraint names; then 3.5b — Wikidata import.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -124,10 +124,12 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
 - [x] 3.3 Read API: movie details, batch-get, genres, languages
 - [x] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
-- [ ] 3.5 TMDB import command (bounded, rate-limited, attribution, licence note) — needs TMDB key
+- [x] 3.5a Catalog ready for real data: `release_year`, `wikidata` source, popularity `metric`, check-constraint names repaired (migration 0003), ADR 0002 (Wikidata instead of TMDB)
+- [ ] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test
+- [ ] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note)
 - [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [ ] 3.7 Frontend: search page + movie details page
-- [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), TMDB attribution, `/about/data`
+- [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), data-source credits (Wikidata), `/about/data`
 - [ ] 3.9 Phase 3 acceptance checks + docs
 
 ### Verified (Phase 3)
@@ -156,6 +158,14 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.4 | **p95 on 5,030 movies** (5,000 synthetic, rolled back; 11 scenarios × 50 requests, in-process, dev laptop) | runs: 47, 68 ms (before Docker restart); 104, 89, 66 ms (after restart, same code). Target p95 < 100 ms (our working budget inside the BFF's 800 ms timeout): met in 4 of 5 runs; laptop noise is large, re-measure on real TMDB data in 3.9 |
 | 3.4 | query plans | typo search: Postgres chose a full scan (11.6 ms); forced index route (BitmapOr of `ix_movies_search_tsv` + `ix_movies_title_trgm`) 5.8 ms — both fine at 5k; indexes confirmed usable |
 | 3.4 | rebuilt container, real HTTP on :8002 | typo `lantrn` → The Lantern Keeper; te by rating 7.8/7.4/7.2; ta + horror/mystery → The Coral Detective; `genres=` → 422; page 2 via cursor; cursor reused with other filter → 422 |
+| 3.5a | **decision**: TMDB terms read in full (2023-10-20 version) | §1.C forbids use "in connection with … a machine learning (ML) or artificial intelligence (AI) based Application"; ML training = commercial use; 6-month cache limit → owner chose **Wikidata (CC0)**; ADR 0002 |
+| 3.5a | Wikidata exploration (read-only, contact in User-Agent; without it: HTTP 403 ×8) | films: te 7,299 / hi 8,157 / ta 6,667 / en 73,216; top-50 te: all have en+te labels, description, country, IMDb id; 33 runtime; **25 year-only dates**; en titles often only `mul`; release countries rare (5/50 list IN); one all-in-one query timed out (60 s) → batches of 50 take 3–20 s |
+| 3.5a | **found bug** (from 3.1): all 21 catalog CHECK constraints named `ck_<t>_ck_<t>_…` (one truncated at 63 chars); same in user-service (8 of 8) | naming convention prefixed 0002's full names again; compare_metadata ignores CHECKs. Fixed for catalog in 0003 (explicit renames, `op.f()`) + guard test comparing DB names with models; user-service = step 3.5-fix |
+| 3.5a | **found bug** in my first 0003: `release_date IS NULL OR release_year = EXTRACT(…)` let a date with NULL year through (`NULL = 2015` is unknown, and CHECK only rejects false) | caught by its test; fixed with `release_year IS NOT NULL AND …`; local catalog DB re-applied (`downgrade 0002` → `upgrade head`) with owner's OK: 30 movies + 3 runs kept, 30 years filled, 0/23 doubled names |
+| 3.5a | catalog-service ruff, format, mypy; OpenAPI `--check` | clean; contract +`release_year`, +`popularity.metric` |
+| 3.5a | catalog-service unit tests | 112 passed (6 new: sitelinks labelled, wrong-named wikidata metric ignored, wikidata over fixture, year-only movie JSON, exact date decides year, year kept without inventing a date) |
+| 3.5a | catalog-service integration tests | 67 passed (8 new: 0003 back-fills year, 3 year rules, year-only allowed, wikidata source allowed ×3 tables, DB check names = models, year-only film filtered + sorted by its year) |
+| 3.5a | rebuilt container; `catalog import-fixtures`; HTTP | `0 inserted, 0 updated, 30 already up to date` (back-fill = importer's values); responses show `release_year` + `popularity.metric` |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

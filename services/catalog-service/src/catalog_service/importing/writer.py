@@ -34,6 +34,7 @@ MOVIE_COLUMNS = (
     "original_title",
     "overview",
     "release_date",
+    "release_year",
     "runtime_minutes",
     "original_language",
     "poster_path",
@@ -66,9 +67,16 @@ def upsert_genres(session: Session, names: Mapping[str, str]) -> None:
     )
 
 
+def _columns(record: MovieRecord) -> dict[str, Any]:
+    columns = {column: getattr(record, column) for column in MOVIE_COLUMNS}
+    if record.release_date is not None:  # an exact date decides the year (DB check agrees)
+        columns["release_year"] = record.release_date.year
+    return columns
+
+
 def _desired_state(record: MovieRecord, as_of: datetime) -> _State:
     return _State(
-        columns={column: getattr(record, column) for column in MOVIE_COLUMNS},
+        columns=_columns(record),
         genres=record.genres,
         spoken_languages=record.spoken_languages,
         production_countries=record.production_countries,
@@ -146,7 +154,7 @@ def upsert_movie(session: Session, *, source: str, record: MovieRecord, as_of: d
     )
 
     if movie_id is None:
-        movie = Movie(**{column: getattr(record, column) for column in MOVIE_COLUMNS})
+        movie = Movie(**_columns(record))
         session.add(movie)
         session.flush()  # Postgres generates the UUID; we need it for the child rows
         session.add(ExternalId(source=source, external_id=record.external_id, movie_id=movie.id))

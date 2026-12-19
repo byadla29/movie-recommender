@@ -13,7 +13,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import Connection, delete, func, inspect, select, text
+from sqlalchemy import CheckConstraint, Connection, delete, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -71,6 +71,30 @@ def test_models_and_migrations_agree(connection: Connection) -> None:
     differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
     assert differences == []
+
+
+def test_check_constraint_names_in_the_database_match_the_models(connection: Connection) -> None:
+    """compare_metadata ignores CHECK constraints, so this guards their names.
+
+    Found in step 3.5a: migration 0002 created every check as "ck_movies_ck_movies_..."
+    (the naming convention prefixed full names a second time). 0003 renamed them.
+    """
+    expected = {
+        (table.name, str(constraint.name))
+        for table in Base.metadata.tables.values()
+        for constraint in table.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    rows = connection.execute(
+        text(
+            "SELECT conrelid::regclass::text, conname FROM pg_constraint c "
+            "JOIN pg_namespace n ON n.oid = c.connamespace "
+            "WHERE contype = 'c' AND nspname = 'public'"
+        )
+    )
+    actual = {(table, name) for table, name in rows}
+
+    assert actual == expected
 
 
 def test_migration_downgrades_and_upgrades_cleanly(connection: Connection) -> None:
@@ -254,3 +278,60 @@ def test_a_finished_import_run_is_accepted(session: Session) -> None:
     session.refresh(run)
 
     assert run.status == "succeeded" and run.inserted == 30
+
+
+def test_migration_0003_fills_the_year_from_existing_dates(connection: Connection) -> None:
+    config = alembic_config()
+    config.attributes["connection"] = connection
+    command.downgrade(config, "0002")
+    movie_id = connection.scalar(
+        text(
+            "INSERT INTO movies (title, release_date) VALUES ('Old Row', DATE '2016-09-23') "
+            "RETURNING id"
+        )
+    )
+
+    command.upgrade(config, "0003")
+
+    year = connection.scalar(
+        text("SELECT release_year FROM movies WHERE id = :id"), {"id": movie_id}
+    )
+    assert year == 2016
+
+
+@pytest.mark.parametrize(
+    ("description", "fields"),
+    [
+        ("year disagrees with the date", {"release_date": date(2015, 7, 10), "release_year": 2014}),
+        ("date without its year", {"release_date": date(2015, 7, 10), "release_year": None}),
+        ("year before cinema", {"release_year": 1700}),
+    ],
+)
+def test_release_year_rules(session: Session, description: str, fields: dict[str, object]) -> None:
+    session.add(Movie(title="x", **fields))
+
+    with pytest.raises(IntegrityError, match="ck_movies_release_year"):
+        session.flush()
+
+
+def test_a_year_without_a_day_is_allowed(session: Session) -> None:
+    movie = _movie(session, release_year=2015)
+
+    assert movie.release_date is None and movie.release_year == 2015
+
+
+def test_wikidata_is_an_allowed_source(session: Session) -> None:
+    movie = _movie(session)
+    session.add_all(
+        [
+            SourceMetric(
+                movie_id=movie.id, source="wikidata", metric="sitelinks", value=48, as_of=NOW
+            ),
+            ExternalId(
+                source="wikidata", external_id=f"Q-test-{uuid.uuid4().hex[:8]}", movie_id=movie.id
+            ),
+            ImportRun(source="wikidata", license_note="Wikidata, CC0 1.0"),
+        ]
+    )
+
+    session.flush()  # no check constraint fails

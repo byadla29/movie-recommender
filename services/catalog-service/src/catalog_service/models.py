@@ -40,8 +40,9 @@ from catalog_service.db import Base
 
 # Where catalog data can come from. "fixture" = our own fictional test movies.
 EXTERNAL_ID_SOURCES = ("tmdb", "movielens", "imdb", "wikidata", "fixture")
-METRIC_SOURCES = ("tmdb", "movielens", "fixture")
-IMPORT_SOURCES = ("tmdb", "movielens", "fixture")
+# "tmdb" stays allowed by the schema but is not imported (TMDB terms: docs/adr/0002).
+METRIC_SOURCES = ("tmdb", "movielens", "fixture", "wikidata")
+IMPORT_SOURCES = ("tmdb", "movielens", "fixture", "wikidata")
 COUNTRY_KINDS = ("production", "release")
 IMPORT_STATUSES = ("running", "succeeded", "failed")
 
@@ -82,6 +83,14 @@ class Movie(Base):
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 500", name="title_length"),
         CheckConstraint("runtime_minutes BETWEEN 1 AND 1000", name="runtime_range"),
+        CheckConstraint("release_year BETWEEN 1870 AND 2100", name="release_year_range"),
+        # release_date = exact day only; release_year = known year. They must agree.
+        # "IS NOT NULL" matters: NULL = 2015 is "unknown", and a CHECK only rejects "false".
+        CheckConstraint(
+            "release_date IS NULL OR "
+            "(release_year IS NOT NULL AND release_year = EXTRACT(YEAR FROM release_date))",
+            name="release_year_matches_date",
+        ),
         CheckConstraint(
             f"original_language {LANGUAGE_CODE_CHECK}", name="original_language_format"
         ),
@@ -104,7 +113,8 @@ class Movie(Base):
     title: Mapped[str] = mapped_column(Text)
     original_title: Mapped[str | None] = mapped_column(Text)
     overview: Mapped[str | None] = mapped_column(Text)
-    release_date: Mapped[date | None] = mapped_column(Date)
+    release_date: Mapped[date | None] = mapped_column(Date)  # only when known to the day
+    release_year: Mapped[int | None] = mapped_column(SmallInteger)
     runtime_minutes: Mapped[int | None] = mapped_column(SmallInteger)
     original_language: Mapped[str | None] = mapped_column(String(3))
     poster_path: Mapped[str | None] = mapped_column(Text)

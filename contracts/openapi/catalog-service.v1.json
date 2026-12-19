@@ -270,7 +270,20 @@
                 "type": "null"
               }
             ],
+            "description": "Only when known to the exact day",
             "title": "Release Date"
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set whenever the year is known",
+            "title": "Release Year"
           },
           "releases": {
             "items": {
@@ -312,6 +325,7 @@
           "title",
           "original_title",
           "release_date",
+          "release_year",
           "runtime_minutes",
           "original_language",
           "spoken_languages",
@@ -436,7 +450,20 @@
                 "type": "null"
               }
             ],
+            "description": "Only when known to the exact day",
             "title": "Release Date"
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set whenever the year is known",
+            "title": "Release Year"
           },
           "runtime_minutes": {
             "anyOf": [
@@ -466,6 +493,7 @@
           "title",
           "original_title",
           "release_date",
+          "release_year",
           "runtime_minutes",
           "original_language",
           "spoken_languages",
@@ -484,8 +512,13 @@
             "title": "As Of",
             "type": "string"
           },
+          "metric": {
+            "description": "What kind of number: 'sitelinks' (Wikidata: Wikipedia language editions with an article on the film) or 'popularity' (provider score). Different kinds are not on one scale.",
+            "title": "Metric",
+            "type": "string"
+          },
           "source": {
-            "description": "Who measured it, e.g. 'tmdb' or 'fixture' (fictional)",
+            "description": "Who measured it: 'wikidata', or 'fixture' (fictional)",
             "title": "Source",
             "type": "string"
           },
@@ -496,6 +529,7 @@
         },
         "required": [
           "value",
+          "metric",
           "source",
           "as_of"
         ],

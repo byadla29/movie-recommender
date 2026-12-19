@@ -19,7 +19,7 @@ from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
-from catalog_service.domain.movies import SOURCE_PREFERENCE
+from catalog_service.domain.movies import POPULARITY_METRIC, SOURCE_PREFERENCE
 from catalog_service.domain.search import (
     MIN_VOTES_FOR_RATING_SORT,
     TYPO_THRESHOLD,
@@ -43,8 +43,13 @@ def _popularity() -> ColumnElement[Any]:
         select(SourceMetric.value)
         .where(
             SourceMetric.movie_id == Movie.id,
-            SourceMetric.metric == "popularity",
-            SourceMetric.source.in_(SOURCE_PREFERENCE),
+            # each source's own popularity metric, e.g. wikidata -> "sitelinks"
+            or_(
+                *(
+                    and_(SourceMetric.source == source, SourceMetric.metric == metric)
+                    for source, metric in POPULARITY_METRIC.items()
+                )
+            ),
         )
         .order_by(_source_rank(SourceMetric.source))
         .limit(1)
@@ -96,7 +101,9 @@ def _sort_key(sort: Sort, relevance: ColumnElement[float] | None) -> ColumnEleme
         return _popularity()
     if sort is Sort.RATING:
         return _rating()
-    return Movie.release_date.expression
+    # Newest first. A film known only by its year sorts as 1 January of that year (after the
+    # exact dates of that year). This value is only used for ordering, never shown.
+    return func.coalesce(Movie.release_date, func.make_date(Movie.release_year, 1, 1))
 
 
 def _after(key: ColumnElement[Any], movie_id: ColumnElement[uuid.UUID], after: Position) -> Any:
@@ -141,10 +148,11 @@ def search_page(
             )
             .exists()
         )
+    # release_year is set whenever the year is known (also when the exact day isn't).
     if filters.year_from is not None:
-        conditions.append(Movie.release_date >= func.make_date(filters.year_from, 1, 1))
+        conditions.append(Movie.release_year >= filters.year_from)
     if filters.year_to is not None:
-        conditions.append(Movie.release_date < func.make_date(filters.year_to + 1, 1, 1))
+        conditions.append(Movie.release_year <= filters.year_to)
 
     # Inner query: every match with its sort value. Outer query: keyset + order + limit.
     # MATERIALIZED = compute each movie's sort value ONCE. Without it, Postgres pasted the

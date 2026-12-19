@@ -27,6 +27,7 @@ def _movie(movie_id: uuid.UUID) -> MovieData:
         original_title=None,
         overview=None,
         release_date=None,
+        release_year=None,
         runtime_minutes=None,
         original_language="te",
         poster_path=None,

@@ -47,7 +47,12 @@ VALIDATION_ERROR: dict[int | str, dict[str, Any]] = {422: problem_doc("Invalid r
 
 class PopularityOut(BaseModel):
     value: float
-    source: str = Field(description="Who measured it, e.g. 'tmdb' or 'fixture' (fictional)")
+    metric: str = Field(
+        description="What kind of number: 'sitelinks' (Wikidata: Wikipedia language editions "
+        "with an article on the film) or 'popularity' (provider score). Different kinds "
+        "are not on one scale."
+    )
+    source: str = Field(description="Who measured it: 'wikidata', or 'fixture' (fictional)")
     as_of: datetime
 
 
@@ -64,7 +69,8 @@ class MovieSummary(BaseModel):
     id: uuid.UUID
     title: str
     original_title: str | None
-    release_date: date | None
+    release_date: date | None = Field(description="Only when known to the exact day")
+    release_year: int | None = Field(description="Set whenever the year is known")
     runtime_minutes: int | None
     original_language: str | None
     spoken_languages: list[str]
@@ -128,6 +134,7 @@ def _summary_fields(movie: MovieData, poster_size: str) -> dict[str, Any]:
         "title": movie.title,
         "original_title": movie.original_title,
         "release_date": movie.release_date,
+        "release_year": movie.release_year,
         "runtime_minutes": movie.runtime_minutes,
         "original_language": movie.original_language,
         "spoken_languages": list(movie.spoken_languages),

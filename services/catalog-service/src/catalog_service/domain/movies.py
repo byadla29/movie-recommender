@@ -9,10 +9,17 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-# When a movie has the same metric from several sources, show the most trustworthy one.
+# When a movie has numbers from several sources, show the most trustworthy one.
 # MovieLens is left out on purpose: its ratings use another scale (0.5-5) and its counts
 # measure a different population; Phase 4 decides how (and whether) to show them.
-SOURCE_PREFERENCE = ("tmdb", "fixture")
+# "tmdb" is not imported (its terms forbid use with ML apps, docs/adr/0002) but stays
+# understood here in case written permission is ever granted.
+SOURCE_PREFERENCE = ("tmdb", "wikidata", "fixture")
+
+# Each source's popularity is a DIFFERENT kind of number, so it is always shown with its
+# name: "sitelinks" = how many Wikipedia language editions have an article on the film.
+# Numbers of different kinds must not be compared with each other as if they were one scale.
+POPULARITY_METRIC = {"tmdb": "popularity", "wikidata": "sitelinks", "fixture": "popularity"}
 
 POSTER_SIZE_CARD = "w342"  # small cards in lists and rows
 POSTER_SIZE_DETAILS = "w500"  # the details page
@@ -31,6 +38,7 @@ class MovieData:
     original_title: str | None
     overview: str | None
     release_date: date | None
+    release_year: int | None
     runtime_minutes: int | None
     original_language: str | None
     poster_path: str | None
@@ -46,6 +54,7 @@ class MovieData:
 @dataclass(frozen=True)
 class Popularity:
     value: float
+    metric: str  # what kind of number: "popularity" (TMDB/fixture) or "sitelinks" (Wikidata)
     source: str
     as_of: datetime
 
@@ -60,9 +69,10 @@ class Rating:
 
 def pick_popularity(movie: MovieData) -> Popularity | None:
     for source in SOURCE_PREFERENCE:
-        metric = movie.metrics.get((source, "popularity"))
+        name = POPULARITY_METRIC[source]
+        metric = movie.metrics.get((source, name))
         if metric is not None:
-            return Popularity(value=metric.value, source=source, as_of=metric.as_of)
+            return Popularity(value=metric.value, metric=name, source=source, as_of=metric.as_of)
     return None
 
 
