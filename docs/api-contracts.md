@@ -92,7 +92,7 @@ GET /v1/me/watchlist?limit=2
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/v1/movies` | public | Search/browse: `q`, `genre`, `language`, `country`, `year_from`, `year_to`, `sort=relevance\|popularity\|release_date\|rating`, `limit`, `cursor` |
+| GET | `/v1/movies` | public | Search/browse: `q`, `genre`, `language`, `country`, `year_from`, `year_to`, `sort=relevance\|popularity\|release_date\|rating`, `limit`, `cursor` ✅ built (step 3.4) |
 | GET | `/v1/movies/{id}` | public | Movie details ✅ built (step 3.3) |
 | POST | `/v1/movies/batch-get` | public | Body `{"ids": [...]}` (1–100) → movies in requested order, `missing` list ✅ |
 | GET | `/v1/genres` | public | All genres with movie counts (0 allowed), by name ✅ |
@@ -154,8 +154,24 @@ GET /v1/movies?q=baahu&language=te&limit=1
 }
 ```
 
-Note: `sort=relevance` (trigram/full-text rank) can't use a simple keyset cursor; for that
-sort we use `limit`+`offset` capped at 500 results. Documented tradeoff.
+**Search & browse as built (step 3.4)** — replaces the earlier "offset for relevance" plan:
+- `q` (1–100 chars): a movie matches if **every typed word starts a word** of its title or
+  original title (full text, prefix: `lant` finds Lantern), **or** the text **resembles** the
+  title (pg_trgm word similarity ≥ 0.5: `lantrn` finds Lantern). Indic scripts work (vowel
+  signs stay part of the word). Text with nothing searchable (`?!`) matches nothing.
+- Filters: `genre` (our slugs), `language` (original language), `country` (released there),
+  `year_from`/`year_to` (inclusive). Repeat a filter for OR (`language=te&language=hi`);
+  different filters combine with AND. Unknown parameters → 422 (typo safety).
+- `sort` (all best-first, ties by id): `relevance` (default with `q`; needs `q`) = 1 if every
+  word matched + word similarity + whole-title similarity; `popularity` (default without
+  `q`); `release_date` (newest first); `rating` (only ratings from ≥ 50 votes are ranked;
+  the rest come last). Popularity and rating use the same source rule as the responses.
+- Pagination is **keyset for every sort, including relevance**: `next_cursor` encodes the last
+  item's sort value + id and a fingerprint of the query; reusing it with other filters or
+  sort → 422. Inserts while paging can't cause repeats or gaps.
+- Items are the same card shape as batch-get (`MovieSummary`); `limit` 1–100, default 20.
+- Measured on 5,030 movies (dev laptop, in-process, 550 requests per run): p95 47–104 ms
+  across 5 runs; page 50 costs the same as page 1 (see TASKS.md step 3.4).
 
 ```http
 GET /v1/internal/movie-features?updated_since=2026-11-01T00:00:00Z&limit=1000

@@ -8,8 +8,9 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from catalog_service.db import get_session
@@ -21,8 +22,18 @@ from catalog_service.domain.movies import (
     pick_rating,
     poster_url,
 )
+from catalog_service.domain.search import (
+    InvalidCursor,
+    Position,
+    SearchFilters,
+    Sort,
+    decode_cursor,
+    default_sort,
+    encode_cursor,
+)
 from catalog_service.errors import problem_doc
 from catalog_service.repositories import movies as repo
+from catalog_service.repositories import search as search_repo
 from catalog_service.settings import get_settings
 from catalog_service.vocabulary import load_vocabulary
 
@@ -30,6 +41,7 @@ router = APIRouter(prefix="/v1", tags=["catalog"])
 DbSession = Annotated[Session, Depends(get_session)]
 
 MAX_BATCH = 100
+MAX_PAGE = 100
 VALIDATION_ERROR: dict[int | str, dict[str, Any]] = {422: problem_doc("Invalid request")}
 
 
@@ -138,6 +150,96 @@ def to_details(movie: MovieData) -> MovieDetails:
         releases=[ReleaseOut(country=c, release_date=d) for c, d in movie.releases],
         external_ids=movie.external_ids,
         updated_at=movie.updated_at,
+    )
+
+
+def _known_genre(slug: str) -> str:
+    if slug not in load_vocabulary().genre_names:
+        raise ValueError("unknown genre code (see GET /v1/genres)")
+    return slug
+
+
+LanguageCode = Annotated[str, Field(pattern=r"^[a-z]{2,3}$")]
+CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
+GenreCode = Annotated[str, AfterValidator(_known_genre)]
+Year = Annotated[int, Field(ge=1870, le=2100)]
+
+
+class SearchParams(BaseModel):
+    """Query parameters of GET /v1/movies. Unknown parameters are rejected (typo safety)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    q: str | None = Field(None, min_length=1, max_length=100, description="Title search")
+    genre: list[GenreCode] = Field([], max_length=10, description="Repeatable; any of them")
+    language: list[LanguageCode] = Field([], max_length=10, description="Original language")
+    country: list[CountryCode] = Field([], max_length=10, description="Released in")
+    year_from: Year | None = None
+    year_to: Year | None = None
+    sort: Sort | None = Field(None, description="Default: relevance with q, else popularity")
+    limit: int = Field(20, ge=1, le=MAX_PAGE)
+    cursor: str | None = Field(None, max_length=500, description="next_cursor of the last page")
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "SearchParams":
+        if self.year_from and self.year_to and self.year_from > self.year_to:
+            raise ValueError("year_from must not be after year_to")
+        if self.sort is Sort.RELEVANCE and not self.q:
+            raise ValueError("sort=relevance needs a search text (q)")
+        return self
+
+    def filters(self) -> SearchFilters:
+        # Sorted + de-duplicated, so the same search always has the same cursor fingerprint.
+        return SearchFilters(
+            q=self.q,
+            genres=tuple(sorted(set(self.genre))),
+            languages=tuple(sorted(set(self.language))),
+            countries=tuple(sorted(set(self.country))),
+            year_from=self.year_from,
+            year_to=self.year_to,
+        )
+
+
+class MovieList(BaseModel):
+    items: list[MovieSummary]
+    next_cursor: str | None = Field(description="Pass as ?cursor= for the next page; null = end")
+
+
+@router.get(
+    "/movies",
+    response_model=MovieList,
+    summary="Search and browse movies",
+    description=(
+        "Typo-tolerant title search (`q`) plus filters. Different filters combine with AND; "
+        "repeated values of one filter with OR (`?language=te&language=hi`). Sorted "
+        "best-first; ties broken by id. Pagination: pass `next_cursor` back as `cursor` "
+        "with the same other parameters."
+    ),
+    responses=VALIDATION_ERROR,
+)
+def search_movies(params: Annotated[SearchParams, Query()], session: DbSession) -> MovieList:
+    filters = params.filters()
+    sort = params.sort or default_sort(filters)
+    after = None
+    if params.cursor:
+        try:
+            after = decode_cursor(params.cursor, filters, sort)
+        except InvalidCursor as error:
+            raise RequestValidationError(
+                [{"loc": ("query", "cursor"), "msg": str(error), "type": "invalid_cursor"}]
+            ) from None
+
+    # Ask for one extra row: if it exists, there is a next page.
+    rows = search_repo.search_page(session, filters, sort, params.limit + 1, after)
+    page, has_more = rows[: params.limit], len(rows) > params.limit
+    movies = repo.load_movies(session, [movie_id for movie_id, _ in page])
+    next_cursor = None
+    if has_more:
+        last_id, last_key = page[-1]
+        next_cursor = encode_cursor(Position(key=last_key, id=last_id), filters, sort)
+    return MovieList(
+        items=[to_summary(movies[movie_id]) for movie_id, _ in page if movie_id in movies],
+        next_cursor=next_cursor,
     )
 
 

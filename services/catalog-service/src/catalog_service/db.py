@@ -47,5 +47,10 @@ def get_engine() -> Engine:
     return create_engine(
         settings.database_url.get_secret_value(),
         pool_pre_ping=True,  # drop dead connections (e.g. after a Postgres restart)
-        connect_args={"connect_timeout": settings.db_connect_timeout_seconds},
+        connect_args={
+            "connect_timeout": settings.db_connect_timeout_seconds,
+            # No JIT compilation: it pays off for long reports, but this service runs short
+            # queries, and compiling cost 21 ms of a 44 ms search when it kicked in.
+            "options": "-c jit=off",
+        },
     )

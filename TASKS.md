@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.4 — search & browse (full-text + trigram, filters, sort, pagination).**
+Next step: **3.5 — TMDB import command (needs the TMDB read access token in root `.env`).**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -123,7 +123,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.1 catalog-service schema (Alembic 0002) + pg_trgm
 - [x] 3.2 Fictional fixture movies + idempotent import command (`import_runs`, licence note)
 - [x] 3.3 Read API: movie details, batch-get, genres, languages
-- [ ] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
+- [x] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
 - [ ] 3.5 TMDB import command (bounded, rate-limited, attribution, licence note) — needs TMDB key
 - [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [ ] 3.7 Frontend: search page + movie details page
@@ -148,6 +148,14 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.3 | **found problem** in older tests | 3.1 schema tests used fixed ids (`fixture/fx-001`, TMDB `12345`/`1`/`2`) that clash with real imported data → random `test-…` ids; tests no longer assume an empty database |
 | 3.3 | fixtures gained a made-up `vote_average`; rebuilt container, `catalog import-fixtures` | `0 inserted, 30 updated` (update path exercised for real) |
 | 3.3 | real HTTP on :8002 | details 200 with fixture-labelled popularity/rating, `poster_url` null; batch `[fx-001, unknown, fx-001]` → 1 item + 1 missing; unknown id 404 problem+json; `abc` 422; genres with counts; languages with correct native names (UTF-8 verified byte-wise) |
+| 3.4 | catalog-service ruff check/format, mypy (strict); OpenAPI export `--check` | clean; contract regenerated (+`GET /v1/movies`) |
+| 3.4 | catalog-service unit tests | 106 passed (40 new: prefix tsquery incl. injection chars and Telugu/Hindi/Tamil words, cursor round trip for float/date/NULL keys, cursor from another search, 4 malformed cursors; API: next page via limit+1, cursor passed back, filters normalised, 13 bad requests → 422 before any DB call, cursor reuse with other filters) |
+| 3.4 | catalog-service integration tests vs Compose Postgres | 59 passed (21 new on the 30 fixtures: typo/prefix/case/original-title search, unrelated text finds nothing, AND/OR filters, country = released in, inclusive years, all 3 sorts page through all 30 with no repeats and never-increasing keys, relevance paging = single page, few-votes ratings sorted last, **insert during paging causes no repeat**, adult hidden, Telugu-script search ×3) |
+| 3.4 | **found bug**: Indic search | Python regex `\w` treats vowel signs as non-letters, so "తెలుగు" split into "త","ల","గ" (Postgres keeps one word). Fixed: words = letters + combining marks + digits |
+| 3.4 | **found problem**: deep pages slower | EXPLAIN on 5k movies: Postgres inlined the popularity subquery into ORDER BY and the keyset condition (up to 4× per movie) and the higher estimate triggered JIT (21 of 44 ms). Fixed: `MATERIALIZED` CTE + `jit=off` for this service's connections. Page 1 / 10 / 50 medians: before 39 / 74 / 58 ms → after 46 / 48 / 48 ms |
+| 3.4 | **p95 on 5,030 movies** (5,000 synthetic, rolled back; 11 scenarios × 50 requests, in-process, dev laptop) | runs: 47, 68 ms (before Docker restart); 104, 89, 66 ms (after restart, same code). Target p95 < 100 ms (our working budget inside the BFF's 800 ms timeout): met in 4 of 5 runs; laptop noise is large, re-measure on real TMDB data in 3.9 |
+| 3.4 | query plans | typo search: Postgres chose a full scan (11.6 ms); forced index route (BitmapOr of `ix_movies_search_tsv` + `ix_movies_title_trgm`) 5.8 ms — both fine at 5k; indexes confirmed usable |
+| 3.4 | rebuilt container, real HTTP on :8002 | typo `lantrn` → The Lantern Keeper; te by rating 7.8/7.4/7.2; ta + horror/mystery → The Coral Detective; `genres=` → 422; page 2 via cursor; cursor reused with other filter → 422 |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
