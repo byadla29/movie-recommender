@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.5-fix — repair user-service's doubled check-constraint names; then 3.5b — Wikidata import.**
+Next step: **3.5b — Wikidata import command.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -125,7 +125,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.3 Read API: movie details, batch-get, genres, languages
 - [x] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
 - [x] 3.5a Catalog ready for real data: `release_year`, `wikidata` source, popularity `metric`, check-constraint names repaired (migration 0003), ADR 0002 (Wikidata instead of TMDB)
-- [ ] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test
+- [x] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test (migration 0003)
 - [ ] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note)
 - [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [ ] 3.7 Frontend: search page + movie details page
@@ -166,6 +166,9 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.5a | catalog-service unit tests | 112 passed (6 new: sitelinks labelled, wrong-named wikidata metric ignored, wikidata over fixture, year-only movie JSON, exact date decides year, year kept without inventing a date) |
 | 3.5a | catalog-service integration tests | 67 passed (8 new: 0003 back-fills year, 3 year rules, year-only allowed, wikidata source allowed ×3 tables, DB check names = models, year-only film filtered + sorted by its year) |
 | 3.5a | rebuilt container; `catalog import-fixtures`; HTTP | `0 inserted, 0 updated, 30 already up to date` (back-fill = importer's values); responses show `release_year` + `popularity.metric` |
+| 3.5-fix | user-service migration 0003 (renames only) rehearsed in a rolled-back transaction | 0002: 8/8 doubled → upgrade 0/8 → downgrade 8/8 → re-upgrade 0/8; real DB still at 0002 afterwards; 1 user untouched |
+| 3.5-fix | user-service ruff, format, mypy; unit; integration | clean; 92 passed; 34 passed (1 new: DB CHECK names = models) |
+| 3.5-fix | real user_db after tests; rebuilt user-service container | version 0003, 0 doubled names, 1 user kept; `/ready` → ready (database ok, migrations ok); OpenAPI no drift |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

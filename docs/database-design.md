@@ -87,6 +87,9 @@ the catalog, hydration returns "unavailable" and the UI hides/flags it.
 
 ## 3. catalog-service (`catalog_db`)
 
+> **user-service migration 0003 (step 3.5-fix)** repairs the same doubled CHECK names in
+> `user_db` (8 constraints, renames only) and adds the same guard test.
+>
 > **Migration 0003 (step 3.5a):** adds `release_year`, allows source `wikidata`, and renames
 > every CHECK constraint: 0002 had created them as `ck_<table>_ck_<table>_<name>` (the naming
 > convention prefixed full names a second time). An integration test now compares CHECK

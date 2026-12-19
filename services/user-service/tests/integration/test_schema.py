@@ -16,7 +16,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import Connection, delete, func, inspect, select
+from sqlalchemy import CheckConstraint, Connection, delete, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -57,6 +57,30 @@ def test_models_and_migrations_agree(connection: Connection) -> None:
     differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
     assert differences == []
+
+
+def test_check_constraint_names_in_the_database_match_the_models(connection: Connection) -> None:
+    """compare_metadata ignores CHECK constraints, so this guards their names.
+
+    Found in step 3.5: migration 0002 created every check as "ck_users_ck_users_..." (the
+    naming convention prefixed full names a second time). 0003 renamed them.
+    """
+    expected = {
+        (table.name, str(constraint.name))
+        for table in Base.metadata.tables.values()
+        for constraint in table.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    rows = connection.execute(
+        text(
+            "SELECT conrelid::regclass::text, conname FROM pg_constraint c "
+            "JOIN pg_namespace n ON n.oid = c.connamespace "
+            "WHERE contype = 'c' AND nspname = 'public'"
+        )
+    )
+    actual = {(table, name) for table, name in rows}
+
+    assert actual == expected
 
 
 def test_migration_downgrades_and_upgrades_cleanly(connection: Connection) -> None:
