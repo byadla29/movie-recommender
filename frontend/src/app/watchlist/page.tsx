@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { DataCredit } from "@/components/movie/DataCredit";
 import { MovieCard } from "@/components/movie/MovieCard";
 import { RemoveFromWatchlist } from "@/components/movie/RemoveFromWatchlist";
 import { getCatalogMoviesByIds } from "@/lib/api/catalog.server";
@@ -22,7 +21,6 @@ export default function WatchlistPage({ searchParams }: PageProps<"/watchlist">)
       <Suspense fallback={<p role="status" className="mt-6">Loading your watchlist…</p>}>
         <Watchlist searchParams={searchParams} />
       </Suspense>
-      <DataCredit />
     </main>
   );
 }

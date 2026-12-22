@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { DataCredit } from "@/components/movie/DataCredit";
 import { PosterPlaceholder } from "@/components/movie/PosterPlaceholder";
 import { WatchlistButton } from "@/components/movie/WatchlistButton";
 import type { MovieDetails } from "@/lib/api/catalog";
@@ -31,7 +30,6 @@ export default function MoviePage({ params }: PageProps<"/movies/[id]">) {
       <Suspense fallback={<p role="status" className="mt-6">Loading…</p>}>
         <Movie params={params} />
       </Suspense>
-      <DataCredit />
     </main>
   );
 }

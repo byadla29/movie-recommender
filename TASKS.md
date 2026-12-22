@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.8b — Frontend: popular rows on Home (labelled), data credits, `/about/data`.**
+Next step: **3.9 — Phase 3 acceptance checks + docs, then the phase PR.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -130,7 +130,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [x] 3.7 Frontend: search page + movie details page
 - [x] 3.8a Frontend: watchlist button (movie page) + `/watchlist` page via Server Actions
-- [ ] 3.8b Frontend: popular rows (labelled), data-source credits (Wikidata), `/about/data`
+- [x] 3.8b Frontend: popular rows (labelled), data-source credits (Wikidata), `/about/data`
 - [ ] 3.9 Phase 3 acceptance checks + docs
 
 ### Verified (Phase 3)
@@ -202,6 +202,12 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.8a | signed-out `/watchlist` (with and without cursor) | HTTP 200 with streamed sign-in redirect; no watchlist content |
 | 3.8a | frontend container → catalog batch-get / user-service | real Baahubali id found + made-up id in `missing` (114 ms); user-service watchlist without token → 401 |
 | 3.8a | owner's browser check (signed in: add, list, remove) | owner approved the commit; no separate browser result reported |
+| 3.8b | frontend lint, typecheck | clean |
+| 3.8b | frontend tests (Vitest, run from `C:\`) | 161 passed in 22 files (8 new: home rows ×5 incl. your language order, cap of 3, never claims regional popularity, all-films only without preferences; row section/list/"See all" name ×1; footer credit ×1; `/about/data` sections ×1) |
+| 3.8b | production build in the rebuilt frontend container | compiled; `/home`, `/about/data` partially prerendered; container healthy |
+| 3.8b | signed-out `/about/data` and `/` | 200; page content and the footer credit (Wikidata, CC0, About the data) present without signing in |
+| 3.8b | frontend container → catalog, the exact Home row queries | te: Baahubali (48), RRR (45), Baahubali 2 (36) in 212 ms (first connection); en / all: Titanic (139), Forrest Gump (138), The Godfather (133) in 30–36 ms; kn: 0 films ("no films in this language yet") in 9 ms |
+| 3.8b | owner's browser check (signed in: Home rows, footer, About the data) | owner approved the commit; no separate browser result reported |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

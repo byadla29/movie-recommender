@@ -70,6 +70,19 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
   for those films, joined in `lib/watchlist.ts`. A film catalog no longer has shows as "No longer
   available" with Remove. Remove reloads the list (`refresh()`); Next page / first page links.
 
+**As built in step 3.8b** (home rows, data page):
+- `/home` shows, above your preferences, one row per chosen language (your order, at most 3)
+  plus "All films with the most Wikipedia articles": plain catalog queries
+  (`sort=popularity`, 12 films, `lib/home-rows.ts`), each labelled for what it is and never
+  "popular in your region". Each row is its own `<Suspense>`, so rows load in parallel and one
+  failing row shows a message without hiding the others. A language with no films says so.
+  If user-service is down, only the all-films row shows. Phase 4 replaces these rows.
+- `/about/data` (public, static): source and licence, what the Wikipedia-article count means
+  (with real numbers), why it is only a stand-in, what is missing (posters, ratings, some
+  details), and why other databases aren't used.
+- The per-page data credit from 3.7 became one site-wide footer (`SiteFooter`, in the root
+  layout) with the Wikidata/CC0 credit and a link to `/about/data`.
+
 ## 3. Component inventory
 
 ```

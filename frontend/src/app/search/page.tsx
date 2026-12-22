@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { DataCredit } from "@/components/movie/DataCredit";
 import { MovieGrid } from "@/components/movie/MovieGrid";
 import { SearchForm } from "@/components/movie/SearchForm";
 import { getCatalogGenres, getCatalogLanguages, searchCatalog } from "@/lib/api/catalog.server";
@@ -28,7 +27,6 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
       <Suspense fallback={<p role="status" className="mt-6">Loading…</p>}>
         <Search searchParams={searchParams} />
       </Suspense>
-      <DataCredit />
     </main>
   );
 }
