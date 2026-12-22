@@ -14,7 +14,7 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
 
 | Route | Access | Content |
 |---|---|---|
-| `/` | public | Landing: what it is, sign in/up CTA, TMDB attribution |
+| `/` | public | Landing: what it is, sign in/up CTA, data credit (Wikidata, ADR 0002) |
 | `/sign-in`, `/sign-up` | public | IdP-hosted or embedded components |
 | `/onboarding` | 🔒 | 3-step wizard: country/region → languages (ordered) → genres (optional) + tracking consent |
 | `/home` | 🔒, onboarded | Personalized rows (carousels) |
@@ -35,6 +35,27 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
   when user-service answers 404, not by the proxy (no extra flag to keep in sync).
 - Mutations use Server Actions (`app/onboarding/actions.ts`, `app/settings/actions.ts`)
   instead of `api/preferences` / `api/account` route handlers.
+
+**As built in step 3.7** (search and details):
+- `/search` is a GET form (`next/form`): the URL holds the whole search, so it works without
+  JavaScript and can be shared. `lib/search.ts` turns the URL into catalog filters and drops
+  impossible values (a year like "abc", from-year after to-year) with a message instead of
+  calling catalog. One genre and one language per search (catalog accepts several).
+- Genre and language dropdowns show only values with films, with counts ("Telugu (1,249)"),
+  from catalog `/v1/genres` and `/v1/languages`; if those fail, the built-in vocabulary is used.
+- Sort: best match, most Wikipedia articles, newest first. "Rating" is hidden: Wikidata has no
+  ratings. Paging is "Next page" + "First page" (catalog pages by position, so there is no
+  page count); the browser's Back button returns to earlier pages.
+- `/movies/[id]`: details, native title marked with its language (`lang="te"`), popularity
+  always worded as what it is ("Wikipedia articles about this film: 48 (Wikidata, as of …)"),
+  Wikidata and IMDb links, a poster placeholder (no posters exist). A malformed id shows the
+  not-found page without calling catalog.
+- Poster placeholders (no posters exist; free Commons posters may come later): a stable
+  colour per film from a fixed 8-colour palette, chosen by hashing the film id (FNV-1a,
+  `lib/poster.ts`), with title, year and language. Decorative (`aria-hidden`).
+- Both pages are signed-in only (`requireSignedIn()` inside `<Suspense>`), show a data credit
+  (Wikidata, CC0), and call catalog from the server only (`lib/api/catalog.server.ts`, 800 ms,
+  1 retry). `lib/api/http.ts` holds the timeout/retry/result logic shared with user-service.
 
 ## 3. Component inventory
 

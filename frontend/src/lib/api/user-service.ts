@@ -11,7 +11,9 @@
  * server-only wrapper that gets them from Clerk lives in `user-service.server.ts`.
  */
 
-import { unstable_rethrow } from "next/navigation";
+import { callService, type FailureReason, type FetchLike, type FieldError, type ServiceResult } from "./http";
+
+export type { FailureReason, FieldError };
 
 export interface RankedLanguage {
   code: string;
@@ -27,25 +29,7 @@ export interface Preferences {
   updated_at: string;
 }
 
-export interface FieldError {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
-}
-
-/** Why a call didn't succeed, in terms a page can act on. */
-export type FailureReason =
-  | "not_found" // 404: e.g. no preferences saved yet
-  | "unauthorized" // 401: user-service didn't accept the token
-  | "invalid" // 422: the data we sent broke a rule (see `errors`)
-  | "unavailable" // 503, timeout or network error: try again later
-  | "error"; // anything unexpected
-
-export type UserServiceResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; reason: FailureReason; status: number | null; errors?: FieldError[] };
-
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+export type UserServiceResult<T> = ServiceResult<T>;
 
 export interface CallOptions {
   method?: "GET" | "PUT" | "DELETE";
@@ -61,78 +45,18 @@ export interface CallOptions {
 // which downloads the identity provider's public keys; later checks use its cached keys.
 export const DEFAULT_TIMEOUT_MS = 1500;
 
-export async function callUserService<T>(
+export function callUserService<T>(
   baseUrl: string,
   path: string,
   token: string,
   options: CallOptions = {},
 ): Promise<UserServiceResult<T>> {
-  const { retries = 0, requestId = crypto.randomUUID(), ...rest } = options;
-  // Same request ID on every attempt: the logs show one user action, tried N times.
-  let result = await attempt<T>(baseUrl, path, token, { ...rest, requestId });
-  for (let i = 0; i < retries && !result.ok && result.reason === "unavailable"; i++) {
-    result = await attempt<T>(baseUrl, path, token, { ...rest, requestId });
-  }
-  return result;
-}
-
-async function attempt<T>(
-  baseUrl: string,
-  path: string,
-  token: string,
-  options: Omit<CallOptions, "retries"> & { requestId: string },
-): Promise<UserServiceResult<T>> {
-  const { method = "GET", body, fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS, requestId } = options;
-
-  let response: Response;
-  try {
-    response = await fetchImpl(`${baseUrl}${path}`, {
-      method,
-      signal: AbortSignal.timeout(timeoutMs),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "X-Request-ID": requestId,
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: "no-store", // personal data: never cache across users
-    });
-  } catch (error) {
-    // Next.js stops unfinished work with special errors (e.g. during a background
-    // pre-render). Those aren't outages: hand them back to Next.js instead of hiding them.
-    unstable_rethrow(error);
-    // Timeout, connection refused, DNS failure: the service didn't answer.
-    return { ok: false, reason: "unavailable", status: null };
-  }
-
-  if (response.status === 204) return { ok: true, data: undefined as T };
-  if (response.ok) {
-    try {
-      return { ok: true, data: (await response.json()) as T };
-    } catch {
-      return { ok: false, reason: "error", status: response.status };
-    }
-  }
-
-  const status = response.status;
-  if (status === 401) return { ok: false, reason: "unauthorized", status };
-  if (status === 404) return { ok: false, reason: "not_found", status };
-  if (status === 422) return { ok: false, reason: "invalid", status, errors: await readErrors(response) };
-  if (status === 503) return { ok: false, reason: "unavailable", status };
-  return { ok: false, reason: "error", status };
-}
-
-async function readErrors(response: Response): Promise<FieldError[]> {
-  try {
-    const problem: unknown = await response.json();
-    if (problem && typeof problem === "object" && Array.isArray((problem as { errors?: unknown }).errors)) {
-      return (problem as { errors: FieldError[] }).errors;
-    }
-  } catch {
-    // Not JSON: no details to report.
-  }
-  return [];
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = options;
+  return callService<T>(`${baseUrl}${path}`, {
+    ...rest,
+    timeoutMs,
+    headers: { Authorization: `Bearer ${token}` },
+  });
 }
 
 export interface PreferencesInput {

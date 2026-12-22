@@ -44,3 +44,12 @@ const LABELS: Record<string, string> = Object.fromEntries(
 export function labelFor(code: string): string {
   return LABELS[code] ?? code;
 }
+
+const LANGUAGE_NAMES: Record<string, string> = Object.fromEntries(
+  languagesFile.items.map((l) => [l.code, l.name]),
+);
+
+/** Just the English name ("Telugu"), for compact places like movie cards. */
+export function languageName(code: string): string {
+  return LANGUAGE_NAMES[code] ?? code;
+}

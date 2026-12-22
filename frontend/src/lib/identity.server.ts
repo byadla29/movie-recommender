@@ -28,3 +28,12 @@ export async function deleteCurrentIdentity(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * For pages that are for signed-in users only. Signed out → redirected to sign-in (and back
+ * afterwards); nothing after this call runs. Use inside a <Suspense> boundary: it reads the
+ * request, so it can't be part of the prerendered page shell.
+ */
+export async function requireSignedIn(): Promise<void> {
+  await auth.protect();
+}

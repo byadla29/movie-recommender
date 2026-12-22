@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.7 — Frontend: search page + movie details page.**
+Next step: **3.8 — Frontend: watchlist page/buttons, popular rows, data credits, `/about/data`.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -128,7 +128,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test (migration 0003)
 - [x] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note); local catalog = 4,871 real films
 - [x] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
-- [ ] 3.7 Frontend: search page + movie details page
+- [x] 3.7 Frontend: search page + movie details page
 - [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), data-source credits (Wikidata), `/about/data`
 - [ ] 3.9 Phase 3 acceptance checks + docs
 
@@ -188,6 +188,13 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.6 | real Docker: user-service's catalog client inside its container | real Baahubali id → exists (42–65 ms incl. new connection), made-up id → not found (6–9 ms); no token → 401 |
 | 3.6 | **found problem** in the outage test (catalog container stopped) | one check took **10.3 s**, not ~1 s: Docker DNS needs 3–7 s to say "no such name" (measured) and httpx's timeout starts after name lookup. Fixed: 1.5 s deadline for the whole check on a 4-worker pool. Re-test: **1.5 s** → 503; `/ready` stays ready; catalog back → works again with no restart |
 | 3.6 | **found design conflict** (Phase 0 docs) | BFF waited 800 ms for watchlist PUT, but user-service may need up to 1.5 s to confirm with catalog → BFF PUT timeout set to 2,500 ms in service-communication.md (BFF built in 3.8) |
+| 3.7 | refactor: shared `lib/api/http.ts` (timeout, retries, typed results) used by user-service and catalog clients | existing 26 API-client tests pass unchanged (behaviour kept) |
+| 3.7 | frontend lint, typecheck (`next typegen && tsc`) | clean |
+| 3.7 | frontend tests (Vitest, run from `C:\`) | 122 passed in 16 files (new: catalog client ×6, search URL rules ×15, formatting ×9, cards/grid ×6, placeholder colours ×3 = 39 new) |
+| 3.7 | production build in the rebuilt frontend container | compiled; `/search` and `/movies/[id]` partially prerendered (static shell + streamed signed-in part); container healthy |
+| 3.7 | signed-out visits to `/search?q=baahubali`, a real movie, a malformed id | HTTP 200 with streamed sign-in redirect (known Clerk + Cache Components behaviour); **no film data in the page** |
+| 3.7 | frontend container → catalog (the URL the pages use) | baahubali → both films 178 ms (first connection); te + thriller + 2015+ → Saaho, Pushpa 1 & 2 in 95 ms; languages 9 ms |
+| 3.7 | owner's browser check (signed in) | owner approved the commit; no separate browser result reported |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
