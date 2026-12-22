@@ -19,11 +19,12 @@ from user_service.auth import (
     _verifier_from_settings,
     get_token_verifier,
 )
+from user_service.catalog_client import _client_from_settings
 from user_service.db import get_engine
 from user_service.main import create_app
 from user_service.settings import get_settings
 
-_CACHED_FACTORIES = (get_settings, get_engine, _verifier_from_settings)
+_CACHED_FACTORIES = (get_settings, get_engine, _verifier_from_settings, _client_from_settings)
 
 
 @pytest.fixture(autouse=True)

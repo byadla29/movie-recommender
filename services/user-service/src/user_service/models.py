@@ -1,7 +1,7 @@
 """ORM models: the Python view of user-service's tables in `user_db`.
 
-The migration in `migrations/versions/0002_profile_and_preferences.py` is what actually creates
-these tables; an integration test checks that models and migrations never drift apart.
+The migrations in `migrations/versions/` (0002: profile and preferences, 0004: watchlist) are
+what actually create these tables; an integration test checks that the two never drift apart.
 
 What lives here (and what doesn't):
 * `users` stores only the identity provider's `sub` (an opaque ID). No email, no name:
@@ -21,6 +21,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     SmallInteger,
     String,
     Text,
@@ -84,6 +85,9 @@ class User(Base):
         order_by="UserGenre.genre_slug",
     )
     consents: Mapped[list["UserConsent"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    watchlist: Mapped[list["WatchlistItem"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -160,3 +164,26 @@ class UserConsent(Base):
     updated_at: Mapped[datetime] = _now_column(on_update=True)
 
     user: Mapped[User] = relationship(back_populates="consents")
+
+
+class WatchlistItem(Base):
+    """A movie the user saved for later.
+
+    `movie_id` is catalog-service's movie id. It is NOT a foreign key: the movie lives in
+    another service's database, which we must never read. Instead catalog confirms the movie
+    exists when it is added (domain/watchlist.py). If catalog later drops the movie, the item
+    stays and the UI shows it as unavailable.
+    """
+
+    __tablename__ = "watchlist_items"
+    __table_args__ = (
+        # "My list, newest first": Postgres reads this index backwards, so ORDER BY
+        # added_at DESC, movie_id DESC needs no sort and paging by position stays fast.
+        Index("ix_watchlist_items_user_id_added_at_movie_id", "user_id", "added_at", "movie_id"),
+    )
+
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    movie_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    added_at: Mapped[datetime] = _now_column()
+
+    user: Mapped[User] = relationship(back_populates="watchlist")

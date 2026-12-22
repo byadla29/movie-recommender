@@ -21,11 +21,22 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "ci", "production"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    # e.g. postgresql+psycopg://catalog_svc:<password>@localhost:5433/catalog_db
+    # e.g. postgresql+psycopg://catalog_svc:<password>@127.0.0.1:5433/catalog_db
+    # (127.0.0.1, not "localhost": on Windows localhost tries IPv6 first and can stall.)
     database_url: SecretStr
     db_connect_timeout_seconds: int = 2
 
     alembic_ini_path: Path = SERVICE_ROOT / "alembic.ini"
+
+    # Poster URLs are built at read time: <base>/<size><poster_path>. Only this base is ever
+    # used, and stored paths can't contain a host (DB check), so we never link elsewhere.
+    poster_base_url: str = "https://image.tmdb.org/t/p"
+
+    # Wikidata import (docs/adr/0002). Wikimedia requires automated clients to name a way to
+    # contact their owner in the User-Agent; without it requests are refused (HTTP 403).
+    # Set WIKIDATA_CONTACT (an email or URL) in .env: it is sent only to Wikidata.
+    wikidata_contact: SecretStr | None = None
+    wikidata_sparql_url: str = "https://query.wikidata.org/sparql"
 
 
 @lru_cache

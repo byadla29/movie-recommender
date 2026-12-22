@@ -34,7 +34,11 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
   (Telugu coverage is sparse); ratings ≠ watching; heavily skewed to popular Western titles.
 - **Repo rule:** never committed. Download script verifies checksum into `data/raw/` (git-ignored).
 
-### 2.2 TMDB API (The Movie Database)
+### 2.2 TMDB API (The Movie Database): **not used** (see ADR 0002)
+> **Decision 2026-12-19:** TMDB's terms forbid use "in connection with … a machine learning
+> (ML) or artificial intelligence (AI) based Application". We are a recommender, so real movie
+> data comes from Wikidata (§2.3) instead. The original assessment is kept below.
+
 - **Content:** rich metadata incl. languages, countries, release dates by country,
   posters, a `popularity` score, `vote_average`/`vote_count`, `/discover` filters
   (`with_original_language`, `region`).
@@ -49,11 +53,34 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
   regional**; community-sourced metadata may be incomplete for regional films.
 - **Repo rule:** API key only in `.env`; imported data lives in Postgres, not Git.
 
-### 2.3 Wikidata
-- **Content:** structured film facts (language, country, genre, IDs). **License: CC0**
-  (public domain dedication) — the most permissive option.
-- **Our use:** optional enrichment/fallback; good for license-clean sample fixtures.
-- **Limitations:** uneven coverage; genre taxonomy differs from TMDB (needs mapping).
+### 2.3 Wikidata: **primary source of real movie metadata** (ADR 0002)
+- **Content:** structured film facts (labels incl. native-script titles, language, country,
+  genre, release dates with precision, runtime, IMDb id, number of Wikipedia sitelinks).
+  **License: CC0** (public domain dedication): the most permissive option, ML use allowed.
+- **Measured coverage (2026-12-19):** films with that original language: Telugu 7,299,
+  Hindi 8,157, Tamil 6,667, English 73,216. In the top 50 Telugu films (by sitelinks) all
+  have English + Telugu labels, description, country, IMDb id; 33 have runtime; 25 are dated
+  only to the year. English titles are often labelled `mul` (multilingual), not `en`.
+- **Access rules:** query service needs a User-Agent with the owner's contact (requests
+  without it get HTTP 403); one query at a time; 60-second query limit, so fetch in batches.
+- **Our use:** popularity proxy = `sitelinks` (labelled as such); no posters or ratings.
+- **Limitations:** genre labels need mapping to our slugs; release countries rarely recorded
+  for Indian films; descriptions are one-liners.
+- **How we import it (step 3.5b):** `bash scripts/import-wikidata.sh` (runs
+  `catalog import-wikidata` in the container; the contact is passed to that one command only).
+  It takes the top 1,250 films per language (te, hi, ta, en) by sitelinks, fetches details in
+  batches of 50 (1 s apart, retries honour `Retry-After`), maps them, and writes everything
+  in one transaction. Adult-genre films are skipped. A film found under two languages is kept
+  once; native titles lose Wikipedia notes such as "(1999 फ़िल्म)".
+- **Imported catalog (2026-12-21):** 4,871 films, fetched in about 3–6 min with about 105
+  requests. Counted after the first run (4,870 films: te 1,249 · en 1,234 · hi 1,224 ·
+  ta 1,163): every film has an overview; year known for te 98%, hi 100%, ta 93%,
+  en 100%; exact day: en 99%, te/hi/ta 25–29%; runtime: en 100%, hi 69%, te 17%, ta 14%;
+  IMDb id 4,822; at least one of our genres 86%.
+- **Known gaps:** genre labels we do not map yet (most common: LGBTQ-related, teen, epic,
+  psychological thriller); production countries outside our vocabulary are dropped (e.g. DE,
+  FR); only the original-language title is stored, so Hindi-script "बाहुबली" does not find the
+  Telugu film (Latin or Telugu script does).
 
 ### 2.4 IMDb non-commercial datasets
 - **Terms (summary):** personal and non-commercial use only; no republishing.
@@ -61,7 +88,9 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
 
 ### 2.5 Synthetic / fictional fixtures (ours)
 - ~30 fictional movies (made-up titles, languages, genres) + scripted synthetic users.
-- Committed to `data/fixtures/` — we own them, so no license issue.
+- Committed in `services/catalog-service/src/catalog_service/fixtures/movies.v1.json`
+  (inside the service so its Docker image contains them) — we own them, so no license issue.
+  Loaded with `catalog import-fixtures` (idempotent; recorded in `import_runs`).
 - Purpose: deterministic tests and demos. **Never evidence of real-world quality.**
 
 ## 3. Normalization rules

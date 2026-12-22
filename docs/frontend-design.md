@@ -14,7 +14,7 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
 
 | Route | Access | Content |
 |---|---|---|
-| `/` | public | Landing: what it is, sign in/up CTA, TMDB attribution |
+| `/` | public | Landing: what it is, sign in/up CTA, data credit (Wikidata, ADR 0002) |
 | `/sign-in`, `/sign-up` | public | IdP-hosted or embedded components |
 | `/onboarding` | 🔒 | 3-step wizard: country/region → languages (ordered) → genres (optional) + tracking consent |
 | `/home` | 🔒, onboarded | Personalized rows (carousels) |
@@ -35,6 +35,53 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
   when user-service answers 404, not by the proxy (no extra flag to keep in sync).
 - Mutations use Server Actions (`app/onboarding/actions.ts`, `app/settings/actions.ts`)
   instead of `api/preferences` / `api/account` route handlers.
+
+**As built in step 3.7** (search and details):
+- `/search` is a GET form (`next/form`): the URL holds the whole search, so it works without
+  JavaScript and can be shared. `lib/search.ts` turns the URL into catalog filters and drops
+  impossible values (a year like "abc", from-year after to-year) with a message instead of
+  calling catalog. One genre and one language per search (catalog accepts several).
+- Genre and language dropdowns show only values with films, with counts ("Telugu (1,249)"),
+  from catalog `/v1/genres` and `/v1/languages`; if those fail, the built-in vocabulary is used.
+- Sort: best match, most Wikipedia articles, newest first. "Rating" is hidden: Wikidata has no
+  ratings. Paging is "Next page" + "First page" (catalog pages by position, so there is no
+  page count); the browser's Back button returns to earlier pages.
+- `/movies/[id]`: details, native title marked with its language (`lang="te"`), popularity
+  always worded as what it is ("Wikipedia articles about this film: 48 (Wikidata, as of …)"),
+  Wikidata and IMDb links, a poster placeholder (no posters exist). A malformed id shows the
+  not-found page without calling catalog.
+- Poster placeholders (no posters exist; free Commons posters may come later): a stable
+  colour per film from a fixed 8-colour palette, chosen by hashing the film id (FNV-1a,
+  `lib/poster.ts`), with title, year and language. Decorative (`aria-hidden`).
+- Both pages are signed-in only (`requireSignedIn()` inside `<Suspense>`), show a data credit
+  (Wikidata, CC0), and call catalog from the server only (`lib/api/catalog.server.ts`, 800 ms,
+  1 retry). `lib/api/http.ts` holds the timeout/retry/result logic shared with user-service.
+
+**As built in step 3.8a** (watchlist):
+- The movie page has an "Add to watchlist" / "Remove from watchlist" button: a plain form
+  posting to a Server Action (`app/watchlist/actions.ts`), so it works before JavaScript loads.
+  This replaces the draft's `PUT/DELETE /api/watchlist/[movieId]` route handler, as Phase 2 did
+  for preferences. The action checks the session and that the id is a UUID before calling
+  user-service. Saved state comes from `GET /v1/me/watchlist/contains`, fetched alongside the film;
+  if it fails, "Add" is shown (adding is idempotent).
+- Adding waits up to 2.5 s with no retry; failures are explained ("full", "no longer in the
+  catalog", "couldn't confirm right now, nothing was saved") and the button never claims "saved".
+- `/watchlist`: one page of 24 ids from user-service (newest first), then ONE catalog batch-get
+  for those films, joined in `lib/watchlist.ts`. A film catalog no longer has shows as "No longer
+  available" with Remove. Remove reloads the list (`refresh()`); Next page / first page links.
+
+**As built in step 3.8b** (home rows, data page):
+- `/home` shows, above your preferences, one row per chosen language (your order, at most 3)
+  plus "All films with the most Wikipedia articles": plain catalog queries
+  (`sort=popularity`, 12 films, `lib/home-rows.ts`), each labelled for what it is and never
+  "popular in your region". Each row is its own `<Suspense>`, so rows load in parallel and one
+  failing row shows a message without hiding the others. A language with no films says so.
+  If user-service is down, only the all-films row shows. Phase 4 replaces these rows.
+- `/about/data` (public, static): source and licence, what the Wikipedia-article count means
+  (with real numbers), why it is only a stand-in, what is missing (posters, ratings, some
+  details), and why other databases aren't used.
+- The per-page data credit from 3.7 became one site-wide footer (`SiteFooter`, in the root
+  layout) with the Wikidata/CC0 credit and a link to `/about/data`.
 
 ## 3. Component inventory
 

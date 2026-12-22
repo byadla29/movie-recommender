@@ -16,19 +16,33 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import Connection, delete, func, inspect, select
+from sqlalchemy import CheckConstraint, Connection, delete, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from user_service.db import Base
-from user_service.models import User, UserConsent, UserGenre, UserLanguage, UserPreferences
+from user_service.models import (
+    User,
+    UserConsent,
+    UserGenre,
+    UserLanguage,
+    UserPreferences,
+    WatchlistItem,
+)
 from user_service.settings import get_settings
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_INTEGRATION") != "1", reason="set RUN_INTEGRATION=1 to run"
 )
 
-USER_TABLES = {"users", "user_preferences", "user_languages", "user_genres", "user_consents"}
+USER_TABLES = {
+    "users",
+    "user_preferences",
+    "user_languages",
+    "user_genres",
+    "user_consents",
+    "watchlist_items",
+}
 
 
 def _alembic_config() -> Config:
@@ -47,6 +61,7 @@ def _user_with_everything(session: Session) -> User:
     ]
     user.genres = [UserGenre(genre_slug="thriller"), UserGenre(genre_slug="drama")]
     user.consents = [UserConsent(purpose="personalization_tracking", granted=False)]
+    user.watchlist = [WatchlistItem(movie_id=uuid.uuid4()), WatchlistItem(movie_id=uuid.uuid4())]
     session.add(user)
     session.flush()
     return user
@@ -57,6 +72,30 @@ def test_models_and_migrations_agree(connection: Connection) -> None:
     differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
     assert differences == []
+
+
+def test_check_constraint_names_in_the_database_match_the_models(connection: Connection) -> None:
+    """compare_metadata ignores CHECK constraints, so this guards their names.
+
+    Found in step 3.5: migration 0002 created every check as "ck_users_ck_users_..." (the
+    naming convention prefixed full names a second time). 0003 renamed them.
+    """
+    expected = {
+        (table.name, str(constraint.name))
+        for table in Base.metadata.tables.values()
+        for constraint in table.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    rows = connection.execute(
+        text(
+            "SELECT conrelid::regclass::text, conname FROM pg_constraint c "
+            "JOIN pg_namespace n ON n.oid = c.connamespace "
+            "WHERE contype = 'c' AND nspname = 'public'"
+        )
+    )
+    actual = {(table, name) for table, name in rows}
+
+    assert actual == expected
 
 
 def test_migration_downgrades_and_upgrades_cleanly(connection: Connection) -> None:
@@ -87,7 +126,7 @@ def test_deleting_a_user_deletes_all_their_rows(session: Session) -> None:
     # A plain SQL DELETE: proves Postgres' ON DELETE CASCADE does it, not Python code.
     session.execute(delete(User).where(User.id == user_id))
 
-    for model in (UserPreferences, UserLanguage, UserGenre, UserConsent):
+    for model in (UserPreferences, UserLanguage, UserGenre, UserConsent, WatchlistItem):
         remaining = session.scalar(
             select(func.count()).select_from(model).where(model.user_id == user_id)
         )

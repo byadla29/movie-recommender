@@ -78,8 +78,13 @@ watchlist_items (
   added_at  timestamptz NOT NULL,
   PRIMARY KEY (user_id, movie_id)
 )
-INDEX watchlist_items (user_id, added_at DESC, movie_id)   -- keyset pagination
+INDEX watchlist_items (user_id, added_at, movie_id)   -- keyset pagination, read backwards
 ```
+
+Implemented in user-service migration `0004` (step 3.6). The index is ascending: Postgres
+reads it backwards for "newest first" (`ORDER BY added_at DESC, movie_id DESC`), and the
+page condition `(added_at, movie_id) < (cursor)` uses the same index. At most 1,000 items
+per user (checked under a row lock on `users`, so two adds at once cannot exceed it).
 
 `movie_id` has no FK because the movie lives in another database. Integrity is enforced
 at write time by calling catalog `GET /v1/movies/{id}`. If a movie is later removed from
@@ -87,50 +92,79 @@ the catalog, hydration returns "unavailable" and the UI hides/flags it.
 
 ## 3. catalog-service (`catalog_db`)
 
+> **user-service migration 0003 (step 3.5-fix)** repairs the same doubled CHECK names in
+> `user_db` (8 constraints, renames only) and adds the same guard test.
+>
+> **Migration 0003 (step 3.5a):** adds `release_year`, allows source `wikidata`, and renames
+> every CHECK constraint: 0002 had created them as `ck_<table>_ck_<table>_<name>` (the naming
+> convention prefixed full names a second time). An integration test now compares CHECK
+> constraint names in the database with the models, because Alembic's model-vs-migration
+> comparison ignores CHECK constraints. New migrations wrap explicit names in `op.f()`.
+
+Implemented in migration `0002` (Phase 3, step 3.1). Changes from the Phase 0 draft:
+`movie_languages(kind)` became `movie_spoken_languages` (the original language already
+lives in `movies.original_language`, so storing it twice could only disagree);
+`external_ids` gained `UNIQUE (movie_id, source)`; extra CHECKs below.
+
 ```sql
 movies (
-  id                uuid PK,
-  title             text NOT NULL,
+  id                uuid PK DEFAULT gen_random_uuid(),
+  title             text NOT NULL CHECK (length 1..500),
   original_title    text NULL,
   overview          text NULL,
-  release_date      date NULL,
-  runtime_minutes   smallint NULL,
-  original_language varchar(3) NULL,
-  poster_path       text NULL,                -- provider-relative path, URL built at read time
+  release_date      date NULL,             -- only when known to the exact day
+  release_year      smallint NULL CHECK (1870..2100; = year of release_date when that is set),
+  runtime_minutes   smallint NULL CHECK (1..1000),
+  original_language varchar(3) NULL CHECK (~ '^[a-z]{2,3}$'),
+  poster_path       text NULL CHECK (~ '^/[A-Za-z0-9._-]{1,200}$'),  -- relative path only; URL built at read time
   adult             boolean NOT NULL DEFAULT false,
   search_tsv        tsvector GENERATED ALWAYS AS (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(original_title,''))) STORED,
-  created_at, updated_at timestamptz NOT NULL
+  created_at, updated_at timestamptz NOT NULL DEFAULT now()
 )
-INDEX movies USING GIN (search_tsv)
-INDEX movies USING GIN (title gin_trgm_ops)     -- typo-tolerant search (pg_trgm)
-INDEX movies (updated_at, id)                   -- feature sync cursor
+INDEX ix_movies_search_tsv     USING GIN (search_tsv)
+INDEX ix_movies_title_trgm     USING GIN (title gin_trgm_ops)   -- typo-tolerant search (pg_trgm)
+INDEX ix_movies_updated_at_id  (updated_at, id)                 -- feature sync cursor (Phase 4)
 
-genres          (slug text PK, name text NOT NULL)
-movie_genres    (movie_id FK, genre_slug FK, PRIMARY KEY (movie_id, genre_slug))
-movie_languages (movie_id FK, language_code, kind CHECK (kind IN ('original','spoken')),
-                 PRIMARY KEY (movie_id, language_code, kind))
-movie_countries (movie_id FK, country_code char(2), kind CHECK (kind IN ('production','release')),
-                 release_date date NULL, PRIMARY KEY (movie_id, country_code, kind))
+genres                 (slug text PK CHECK format, name text NOT NULL)
+movie_genres           (movie_id FK CASCADE, genre_slug FK genres RESTRICT, PK (movie_id, genre_slug))
+                       INDEX (genre_slug, movie_id)
+movie_spoken_languages (movie_id FK CASCADE, language_code CHECK format, PK (movie_id, language_code))
+                       INDEX (language_code, movie_id)
+movie_countries        (movie_id FK CASCADE, country_code CHECK '^[A-Z]{2}$',
+                        kind CHECK IN ('production','release'),
+                        release_date date NULL CHECK (only when kind = 'release'),
+                        PK (movie_id, country_code, kind))
+                       INDEX (country_code, kind, movie_id)
 
 external_ids (
-  movie_id uuid FK, source text CHECK (source IN ('tmdb','movielens','imdb','wikidata','fixture')),
-  external_id text NOT NULL,
-  PRIMARY KEY (source, external_id)
+  source text CHECK IN ('tmdb','movielens','imdb','wikidata','fixture'),
+  external_id text CHECK (length 1..64),
+  movie_id uuid FK CASCADE NOT NULL,
+  PRIMARY KEY (source, external_id),    -- "TMDB 12345" belongs to one movie
+  UNIQUE (movie_id, source)             -- a movie has one id per source
 )
 
-source_metrics (                               -- provenance-preserving numeric signals
-  movie_id uuid FK, source text, metric text,  -- e.g. ('tmdb','popularity'), ('movielens','rating_count')
-  value double precision NOT NULL, as_of timestamptz NOT NULL,
+source_metrics (                        -- provenance-preserving numeric signals
+                                        -- sources: tmdb (allowed, not imported), movielens,
+                                        -- fixture, wikidata (metric "sitelinks"); migration 0003
+  movie_id FK CASCADE, source CHECK IN ('tmdb','movielens','fixture'),
+  metric text CHECK (~ '^[a-z][a-z_]{0,39}$'),   -- e.g. 'popularity', 'vote_count'
+  value double precision NOT NULL CHECK (not NaN, not ±Infinity),
+  as_of timestamptz NOT NULL,
   PRIMARY KEY (movie_id, source, metric)
 )
 
 import_runs (
-  id uuid PK, source text, started_at, finished_at timestamptz,
-  status text CHECK (status IN ('running','succeeded','failed')),
-  inserted int, updated int, skipped int,
-  license_note text NOT NULL                    -- e.g. 'TMDB terms reviewed 2026-11-18'
+  id uuid PK, source CHECK IN ('tmdb','movielens','fixture'),
+  status CHECK IN ('running','succeeded','failed') DEFAULT 'running',
+  started_at timestamptz DEFAULT now(), finished_at timestamptz NULL,
+  CHECK ((status = 'running') = (finished_at IS NULL)), CHECK (finished_at >= started_at),
+  inserted, updated, skipped int DEFAULT 0 CHECK (>= 0),
+  license_note text NOT NULL CHECK (length >= 10)   -- e.g. 'TMDB terms reviewed 2026-11-20'
 )
 ```
+
+`pg_trgm` is enabled by the migration as `catalog_svc` (a trusted extension, so no superuser).
 
 The simple `'simple'` text-search config is used because titles span many languages; an
 English stemmer would mangle Telugu transliterations.

@@ -15,6 +15,7 @@ CHECK=false
 # service folder -> where the copies live inside it
 CONSUMERS=(
   "services/user-service/src/user_service/vocab"
+  "services/catalog-service/src/catalog_service/vocab" # validates imported movies
   "frontend/src/vocab" # names and choices for the onboarding form
 )
 

@@ -1,0 +1,471 @@
+{
+  "fixture_set": "fictional-movies",
+  "version": 1,
+  "as_of": "2026-11-20",
+  "license_note": "Fictional movies written by this project for tests and demos. All titles, stories and numbers are made up; no third-party data.",
+  "movies": [
+    {
+      "id": "fx-001",
+      "title": "The Lantern Keeper",
+      "original_title": "Deepam Kaavali",
+      "overview": "A retired lighthouse keeper on the Godavari delta teaches his restless granddaughter to tend the last oil lantern in their village.",
+      "release_date": "2021-03-12",
+      "runtime_minutes": 148,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["drama", "family"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2021-03-12" },
+        { "country": "US", "release_date": "2021-03-13" }
+      ],
+      "metrics": { "popularity": 41.2, "vote_average": 7.8, "vote_count": 1840 }
+    },
+    {
+      "id": "fx-002",
+      "title": "River of Echoes",
+      "original_title": "Godari Pratidhwani",
+      "overview": "Two boat painters who have never met fall in love through messages hidden in the patterns they paint along the same river.",
+      "release_date": "2019-08-30",
+      "runtime_minutes": 156,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["romance", "drama"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2019-08-30" }],
+      "metrics": { "popularity": 28.7, "vote_average": 7.1, "vote_count": 960 }
+    },
+    {
+      "id": "fx-003",
+      "title": "Iron Monsoon",
+      "original_title": "Inupa Varsham",
+      "overview": "When a storm cuts off a steel town, a crane operator must stop a gang from emptying the company vault before the roads reopen.",
+      "release_date": "2023-01-14",
+      "runtime_minutes": 162,
+      "original_language": "te",
+      "spoken_languages": ["te", "hi"],
+      "genres": ["action", "thriller"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2023-01-14" },
+        { "country": "AE", "release_date": "2023-01-14" },
+        { "country": "US", "release_date": "2023-01-15" }
+      ],
+      "metrics": { "popularity": 77.9, "vote_average": 6.9, "vote_count": 5210 }
+    },
+    {
+      "id": "fx-004",
+      "title": "The Last Ferry",
+      "original_title": "Chivari Padava",
+      "overview": "Eleven passengers board the final ferry of the night; only ten step off on the other bank.",
+      "release_date": "2017-11-03",
+      "runtime_minutes": 131,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["mystery", "thriller"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2017-11-03" }],
+      "metrics": { "popularity": 19.4, "vote_average": 7.4, "vote_count": 640 }
+    },
+    {
+      "id": "fx-005",
+      "title": "Festival of Kites",
+      "original_title": "Patangula Panduga",
+      "overview": "Three feuding cousins are forced onto the same team for their colony's kite-flying contest.",
+      "release_date": "2022-01-13",
+      "runtime_minutes": 128,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["comedy", "family"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2022-01-13" },
+        { "country": "SG" }
+      ],
+      "metrics": { "popularity": 35.6, "vote_average": 6.6, "vote_count": 1320 }
+    },
+    {
+      "id": "fx-006",
+      "title": "Starlight Over Warangal",
+      "original_title": "Warangal Pai Velugu",
+      "overview": "A schoolteacher's homemade radio telescope picks up a signal that repeats every night at exactly the same minute.",
+      "release_date": "2020-10-16",
+      "runtime_minutes": 139,
+      "original_language": "te",
+      "spoken_languages": ["te", "en"],
+      "genres": ["science-fiction", "drama"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2020-10-16" }],
+      "metrics": { "popularity": 23.1, "vote_average": 7.0, "vote_count": 870 }
+    },
+    {
+      "id": "fx-007",
+      "title": "The Ninth Lamp",
+      "original_title": "Tommidava Deepam",
+      "overview": "Every Diwali one lamp in an old mansion refuses to go out, and this year it is lit before anyone arrives.",
+      "release_date": "2024-05-10",
+      "runtime_minutes": 117,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["horror", "mystery"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2024-05-10" }],
+      "metrics": { "popularity": 52.3, "vote_average": 6.3, "vote_count": 2110 }
+    },
+    {
+      "id": "fx-008",
+      "title": "Brothers of the Red Soil",
+      "original_title": "Erra Matti Annadammulu",
+      "overview": "Two brothers on opposite sides of a land dispute must defend their village together when a quarry company arrives.",
+      "release_date": "2018-04-20",
+      "runtime_minutes": 165,
+      "original_language": "te",
+      "spoken_languages": ["te"],
+      "genres": ["action", "drama"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2018-04-20" },
+        { "country": "US", "release_date": "2018-04-21" }
+      ],
+      "metrics": { "popularity": 64.8, "vote_average": 7.2, "vote_count": 4380 }
+    },
+    {
+      "id": "fx-009",
+      "title": "Paper Kites of Lucknow",
+      "original_title": "Lucknow Ki Kaagzi Patang",
+      "overview": "A calligrapher and a kite maker trade letters across the rooftops of the old city for one long summer.",
+      "release_date": "2019-02-15",
+      "runtime_minutes": 134,
+      "original_language": "hi",
+      "spoken_languages": ["hi", "ur"],
+      "genres": ["romance", "drama"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2019-02-15" }],
+      "metrics": { "popularity": 31.5, "vote_average": 7.6, "vote_count": 1190 }
+    },
+    {
+      "id": "fx-010",
+      "title": "The Midnight Dabba",
+      "original_title": "Aadhi Raat Ka Dabba",
+      "overview": "A lunchbox delivered to the wrong address at midnight drags a sleepy accountant into a very polite heist.",
+      "release_date": "2022-07-08",
+      "runtime_minutes": 112,
+      "original_language": "hi",
+      "spoken_languages": ["hi"],
+      "genres": ["comedy", "crime"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2022-07-08" }],
+      "metrics": { "popularity": 46.0, "vote_average": 7.3, "vote_count": 2530 }
+    },
+    {
+      "id": "fx-011",
+      "title": "Border of Salt",
+      "original_title": "Namak Ki Sarhad",
+      "overview": "In a desert outpost, a young signals officer and an old salt trader keep each other alive through one winter of war.",
+      "release_date": "2016-09-23",
+      "runtime_minutes": 151,
+      "original_language": "hi",
+      "spoken_languages": ["hi"],
+      "genres": ["war", "drama"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2016-09-23" }],
+      "metrics": { "popularity": 22.9, "vote_average": 7.9, "vote_count": 1410 }
+    },
+    {
+      "id": "fx-012",
+      "title": "Chalk and Thunder",
+      "original_title": "Chalk Aur Bijli",
+      "overview": "A substitute teacher with no experience takes over the class every other teacher has given up on.",
+      "release_date": "2021-11-05",
+      "runtime_minutes": 126,
+      "original_language": "hi",
+      "spoken_languages": ["hi"],
+      "genres": ["drama", "family"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2021-11-05" }],
+      "metrics": { "popularity": 38.2, "vote_average": 7.5, "vote_count": 1760 }
+    },
+    {
+      "id": "fx-013",
+      "title": "Signal Lost",
+      "original_title": "Signal Gum",
+      "overview": "Every phone in a hill town loses signal at once, and a telecom engineer finds the towers are answering back.",
+      "release_date": "2023-03-31",
+      "runtime_minutes": 119,
+      "original_language": "hi",
+      "spoken_languages": ["hi", "en"],
+      "genres": ["thriller", "science-fiction"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2023-03-31" },
+        { "country": "GB", "release_date": "2023-04-07" }
+      ],
+      "metrics": { "popularity": 55.7, "vote_average": 6.8, "vote_count": 2980 }
+    },
+    {
+      "id": "fx-014",
+      "title": "The Tailor of Chandni Lane",
+      "original_title": "Chandni Gali Ka Darzi",
+      "overview": "A tailor who remembers every customer's measurements notices that a regular has changed size overnight.",
+      "release_date": "2015-06-12",
+      "runtime_minutes": 141,
+      "original_language": "hi",
+      "spoken_languages": ["hi"],
+      "genres": ["mystery", "drama"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2015-06-12" }],
+      "metrics": { "popularity": 12.6, "vote_average": 7.0, "vote_count": 520 }
+    },
+    {
+      "id": "fx-015",
+      "title": "Monsoon Express",
+      "original_title": "Barsaat Express",
+      "overview": "A runaway train, a flooded valley and a ticket inspector who refuses to let a single passenger be left behind.",
+      "release_date": "2024-08-15",
+      "runtime_minutes": 158,
+      "original_language": "hi",
+      "spoken_languages": ["hi", "en"],
+      "genres": ["action", "adventure"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2024-08-15" },
+        { "country": "AE", "release_date": "2024-08-15" },
+        { "country": "AU", "release_date": "2024-08-16" }
+      ],
+      "metrics": { "popularity": 83.4, "vote_average": 6.4, "vote_count": 6120 }
+    },
+    {
+      "id": "fx-016",
+      "title": "Ghosts of Haveli Road",
+      "original_title": "Haveli Road Ke Bhoot",
+      "overview": "Two struggling estate agents try to sell a haunted mansion to a buyer who is, it turns out, also a ghost.",
+      "release_date": "2020-01-24",
+      "runtime_minutes": 108,
+      "original_language": "hi",
+      "spoken_languages": ["hi"],
+      "genres": ["horror", "comedy"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2020-01-24" }],
+      "metrics": { "popularity": 29.8, "vote_average": 6.2, "vote_count": 1450 }
+    },
+    {
+      "id": "fx-017",
+      "title": "The Salt Weaver",
+      "original_title": "Uppu Nesavaali",
+      "overview": "In a coastal village of the 1930s, a weaver hides messages for the freedom movement in the patterns of her saris.",
+      "release_date": "2018-12-21",
+      "runtime_minutes": 137,
+      "original_language": "ta",
+      "spoken_languages": ["ta"],
+      "genres": ["drama", "history"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2018-12-21" }],
+      "metrics": { "popularity": 26.4, "vote_average": 8.1, "vote_count": 1080 }
+    },
+    {
+      "id": "fx-018",
+      "title": "Temple Bells at Dawn",
+      "original_title": "Vidiyal Mani",
+      "overview": "A boy who cannot speak learns to play the nadaswaram well enough to lead his grandfather's last temple festival.",
+      "release_date": "2021-04-14",
+      "runtime_minutes": 129,
+      "original_language": "ta",
+      "spoken_languages": ["ta"],
+      "genres": ["family", "drama", "music"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2021-04-14" },
+        { "country": "SG", "release_date": "2021-04-15" }
+      ],
+      "metrics": { "popularity": 33.9, "vote_average": 7.7, "vote_count": 1290 }
+    },
+    {
+      "id": "fx-019",
+      "title": "Night Bus to Madurai",
+      "original_title": "Madurai Iravu Bus",
+      "overview": "A conductor realises that one of the passengers on the overnight bus is carrying something the police want very badly.",
+      "release_date": "2022-10-21",
+      "runtime_minutes": 121,
+      "original_language": "ta",
+      "spoken_languages": ["ta", "te"],
+      "genres": ["thriller", "crime"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2022-10-21" }],
+      "metrics": { "popularity": 58.1, "vote_average": 7.2, "vote_count": 3340 }
+    },
+    {
+      "id": "fx-020",
+      "title": "The Coral Detective",
+      "original_title": "Pavala Thuppariyaalan",
+      "overview": "A retired pearl diver turned private detective investigates a theft that happened twenty metres under the sea.",
+      "release_date": "2019-06-07",
+      "runtime_minutes": 133,
+      "original_language": "ta",
+      "spoken_languages": ["ta"],
+      "genres": ["mystery", "crime"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2019-06-07" }],
+      "metrics": { "popularity": 21.7, "vote_average": 6.9, "vote_count": 910 }
+    },
+    {
+      "id": "fx-021",
+      "title": "Clockwork Paddy Fields",
+      "original_title": "Kadikara Vayal",
+      "overview": "A farmer builds a machine that can plant a field in a single night, and wakes to find it planting the neighbours' fields too.",
+      "release_date": "2023-09-15",
+      "original_language": "ta",
+      "spoken_languages": ["ta"],
+      "genres": ["science-fiction", "comedy"],
+      "production_countries": ["IN"],
+      "releases": [{ "country": "IN", "release_date": "2023-09-15" }],
+      "metrics": { "popularity": 17.3, "vote_average": 6.5, "vote_count": 480 }
+    },
+    {
+      "id": "fx-022",
+      "title": "Drums of the Hill Fort",
+      "original_title": "Malai Kottai Murasu",
+      "overview": "A drummer's warning signal is the only thing standing between a hill fort and a night-time siege.",
+      "release_date": "2017-01-14",
+      "runtime_minutes": 160,
+      "original_language": "ta",
+      "spoken_languages": ["ta"],
+      "genres": ["action", "history"],
+      "production_countries": ["IN"],
+      "releases": [
+        { "country": "IN", "release_date": "2017-01-14" },
+        { "country": "SG", "release_date": "2017-01-14" },
+        { "country": "CA", "release_date": "2017-01-20" }
+      ],
+      "metrics": { "popularity": 71.2, "vote_average": 7.4, "vote_count": 4870 }
+    },
+    {
+      "id": "fx-023",
+      "title": "Little Captain Kayal",
+      "original_title": "Kutti Captain Kayal",
+      "overview": "An animated adventure about a nine-year-old fisher girl who sails her grandfather's boat to find a missing lighthouse.",
+      "release_date": "2024-04-12",
+      "runtime_minutes": 102,
+      "original_language": "ta",
+      "spoken_languages": ["ta", "en"],
+      "genres": ["animation", "family", "adventure", "fantasy"],
+      "production_countries": ["IN", "SG"],
+      "releases": [
+        { "country": "IN", "release_date": "2024-04-12" },
+        { "country": "SG", "release_date": "2024-04-12" }
+      ],
+      "metrics": { "popularity": 44.5, "vote_average": 7.3, "vote_count": 1670 }
+    },
+    {
+      "id": "fx-024",
+      "title": "The Cartographer's Daughter",
+      "overview": "A mapmaker's daughter follows her late father's unfinished map across three countries to find where it really leads.",
+      "release_date": "2016-10-07",
+      "runtime_minutes": 118,
+      "original_language": "en",
+      "spoken_languages": ["en", "hi"],
+      "genres": ["adventure", "drama"],
+      "production_countries": ["GB"],
+      "releases": [
+        { "country": "GB", "release_date": "2016-10-07" },
+        { "country": "US", "release_date": "2016-10-14" },
+        { "country": "IN", "release_date": "2016-11-04" }
+      ],
+      "metrics": { "popularity": 37.6, "vote_average": 7.0, "vote_count": 2240 }
+    },
+    {
+      "id": "fx-025",
+      "title": "Quiet Orbit",
+      "overview": "The two-person crew of a cargo station stop hearing from Earth and must decide whether to believe the last message they got.",
+      "release_date": "2020-03-06",
+      "runtime_minutes": 104,
+      "original_language": "en",
+      "spoken_languages": ["en"],
+      "genres": ["science-fiction", "thriller"],
+      "production_countries": ["US"],
+      "releases": [
+        { "country": "US", "release_date": "2020-03-06" },
+        { "country": "IN", "release_date": "2020-03-13" }
+      ],
+      "metrics": { "popularity": 62.4, "vote_average": 7.1, "vote_count": 5530 }
+    },
+    {
+      "id": "fx-026",
+      "title": "Harbor Lights at Noon",
+      "overview": "A ferry captain and a food-truck owner keep missing each other by exactly one crossing.",
+      "release_date": "2018-05-18",
+      "runtime_minutes": 97,
+      "original_language": "en",
+      "spoken_languages": ["en", "fr"],
+      "genres": ["romance", "comedy"],
+      "production_countries": ["CA"],
+      "releases": [
+        { "country": "CA", "release_date": "2018-05-18" },
+        { "country": "US", "release_date": "2018-05-25" }
+      ],
+      "metrics": { "popularity": 18.8, "vote_average": 6.7, "vote_count": 1020 }
+    },
+    {
+      "id": "fx-027",
+      "title": "Seeds of the Deccan",
+      "overview": "A documentary following three farming families across one year as they revive millet varieties their grandparents grew.",
+      "release_date": "2022-02-25",
+      "runtime_minutes": 88,
+      "original_language": "en",
+      "spoken_languages": ["en", "te", "hi"],
+      "genres": ["documentary"],
+      "production_countries": ["IN", "GB"],
+      "releases": [
+        { "country": "IN", "release_date": "2022-02-25" },
+        { "country": "GB" }
+      ],
+      "metrics": { "popularity": 9.7, "vote_average": 7.8, "vote_count": 310 }
+    },
+    {
+      "id": "fx-028",
+      "title": "Ranchers of Dry Creek",
+      "overview": "When the creek runs dry, two rival ranching families have one summer to share the last well or lose everything.",
+      "release_date": "2015-08-14",
+      "runtime_minutes": 126,
+      "original_language": "en",
+      "spoken_languages": ["en", "es"],
+      "genres": ["western", "drama"],
+      "production_countries": ["US"],
+      "releases": [{ "country": "US", "release_date": "2015-08-14" }],
+      "metrics": { "popularity": 14.2, "vote_average": 6.9, "vote_count": 1360 }
+    },
+    {
+      "id": "fx-029",
+      "title": "Paper Robots",
+      "overview": "Folded-paper robots built for a school project come to life and try very hard to be helpful.",
+      "release_date": "2023-11-22",
+      "runtime_minutes": 92,
+      "original_language": "en",
+      "spoken_languages": ["en"],
+      "genres": ["animation", "family", "comedy"],
+      "production_countries": ["US"],
+      "releases": [
+        { "country": "US", "release_date": "2023-11-22" },
+        { "country": "GB", "release_date": "2023-11-24" },
+        { "country": "IN", "release_date": "2023-12-01" },
+        { "country": "AU", "release_date": "2023-11-30" }
+      ],
+      "metrics": { "popularity": 69.5, "vote_average": 7.2, "vote_count": 3890 }
+    },
+    {
+      "id": "fx-030",
+      "title": "Echo Valley Requiem",
+      "overview": "A sound engineer recording birdsong in a remote valley captures a choir where no village has stood for a century.",
+      "release_date": "2021-10-29",
+      "runtime_minutes": 99,
+      "original_language": "en",
+      "spoken_languages": ["en"],
+      "genres": ["horror", "thriller"],
+      "production_countries": ["GB"],
+      "releases": [
+        { "country": "GB", "release_date": "2021-10-29" },
+        { "country": "US", "release_date": "2021-10-29" }
+      ],
+      "metrics": { "popularity": 40.3, "vote_average": 6.1, "vote_count": 2070 }
+    }
+  ]
+}

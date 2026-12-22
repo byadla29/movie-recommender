@@ -6,16 +6,18 @@ explainable recommendations, built as a small set of microservices in one monore
 - Design docs: [`docs/`](docs/) — start with [`architecture.md`](docs/architecture.md)
 - Progress: [`TASKS.md`](TASKS.md) · Project rules: [`CLAUDE.md`](CLAUDE.md)
 
-## Status: Phase 2 — Identity & onboarding (complete)
+## Status: Phase 3 — Catalog & UX (complete)
 
 Three FastAPI services with health/readiness, Postgres with one isolated database per
-service, and a Next.js app with sign-in (Clerk), onboarding (country/region, ordered
-languages, genres, tracking consent), a settings page and account deletion. user-service
-verifies Clerk tokens itself. Catalog and recommendations come next (Phases 3–4).
+service, and a Next.js app with sign-in (Clerk), onboarding, settings and account deletion
+(Phase 2). Phase 3 added a real film catalog (about 4,900 films in Telugu, Hindi, Tamil and
+English from Wikidata, CC0), typo-tolerant search with filters, movie details, a watchlist
+(user-service confirms each film with catalog-service) and Home rows ordered by Wikipedia
+article count, clearly labelled. Recommendations come next (Phase 4).
 
 | Component | Local URL | Notes |
 |---|---|---|
-| frontend (Next.js UI + BFF) | http://127.0.0.1:3000 | `/home`, `/onboarding`, `/settings`; `/status` shows backend readiness |
+| frontend (Next.js UI + BFF) | http://127.0.0.1:3000 | `/home`, `/search`, `/movies/[id]`, `/watchlist`, `/settings`, `/about/data`; `/status` shows backend readiness |
 | user-service | http://127.0.0.1:8001/docs | Swagger UI |
 | catalog-service | http://127.0.0.1:8002/docs | Swagger UI |
 | recommendation-service | http://127.0.0.1:8003/docs | Swagger UI |
@@ -48,6 +50,19 @@ Reset local data (**deletes the database volume**): `docker compose down -v`.
 
 Without keys the frontend still builds (CI does this), but pages return errors at runtime;
 only `/api/health` keeps working.
+
+### Films (catalog), needed from Phase 3
+
+A new database has no films. Import them from Wikidata (CC0; about 3–6 minutes, about 105
+requests; re-running updates films and never duplicates them):
+
+1. Put `WIKIDATA_CONTACT=<your email or URL>` in the root `.env`. Wikimedia's User-Agent
+   policy requires a contact; it is sent only to Wikidata and never stored or logged.
+2. Try a small dry run, then the real import (top 1,250 films per language: te, hi, ta, en):
+   ```bash
+   bash scripts/import-wikidata.sh --max-per-language 20 --dry-run
+   bash scripts/import-wikidata.sh
+   ```
 
 ## Checks
 
@@ -87,5 +102,7 @@ services/            user-service, catalog-service, recommendation-service (Fast
 
 ## Data & licensing
 
-No datasets are included yet. See [`docs/dataset-strategy.md`](docs/dataset-strategy.md):
-raw/licensed data is never committed.
+Film facts come from [Wikidata](https://www.wikidata.org/) (CC0), imported into your local
+database and never committed; why not TMDB is in [ADR 0002](docs/adr/0002-movie-data-from-wikidata.md). Tests use ~30 made-up
+films committed with catalog-service. Sources, licences and gaps:
+[`docs/dataset-strategy.md`](docs/dataset-strategy.md). In the app: `/about/data`.
