@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CATALOG_TIMEOUT_MS, getMovie, type MoviePage, searchMovies } from "./catalog";
+import { batchGetMovies, CATALOG_TIMEOUT_MS, getMovie, type MoviePage, searchMovies } from "./catalog";
 
 const BASE = "http://catalog.test";
 const PAGE: MoviePage = { items: [], next_cursor: null };
@@ -67,5 +67,28 @@ describe("catalog client", () => {
     const result = await searchMovies(BASE, "cursor=old", { fetchImpl: respondWith(422, { errors }) });
 
     expect(result).toEqual({ ok: false, reason: "invalid", status: 422, errors });
+  });
+});
+
+describe("batchGetMovies", () => {
+  it("POSTs the ids as JSON and returns found + missing", async () => {
+    const answer = { items: [], missing: ["0b6c1e5e-2f4a-4c1e-9d55-6a1f3e2b7c90"] };
+    const fetchImpl = respondWith(200, answer);
+
+    const result = await batchGetMovies(BASE, ["0b6c1e5e-2f4a-4c1e-9d55-6a1f3e2b7c90"], { fetchImpl });
+
+    expect(result).toEqual({ ok: true, data: answer });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BASE}/v1/movies/batch-get`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ ids: ["0b6c1e5e-2f4a-4c1e-9d55-6a1f3e2b7c90"] });
+  });
+
+  it("retries once when catalog is unavailable (it is a read)", async () => {
+    const fetchImpl = respondWith(503);
+
+    await batchGetMovies(BASE, ["0b6c1e5e-2f4a-4c1e-9d55-6a1f3e2b7c90"], { fetchImpl });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

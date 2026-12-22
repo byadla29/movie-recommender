@@ -26,7 +26,7 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
 | 2 | BFF → recommendation | `GET /v1/me/home` | user JWT | 1500 ms | 0 | fallback popular rows from catalog (#4) |
 | 3 | BFF → catalog | `POST /v1/movies/batch-get` | none (public data) | 800 ms | 1 | card placeholders |
 | 4 | BFF → catalog | `GET /v1/movies?...` | none | 800 ms | 1 | error state |
-| 5 | BFF → user-service | watchlist `PUT/DELETE/GET` | user JWT | 800 ms; PUT 2500 ms² | 1 (all idempotent) | toast error |
+| 5 | BFF → user-service | watchlist `PUT/DELETE/GET` | user JWT | PUT 2500 ms²; GET/DELETE 1500 ms¹ | PUT 0²; GET/DELETE 1 | message next to the button / on the page |
 | 6 | BFF → recommendation | `POST /v1/me/events` (batched) | user JWT | 1000 ms | 2 (idempotent via `event_id`) | keep in browser queue, drop after 3 attempts |
 | 7 | recommendation → user-service | `GET /v1/me/preferences` | forwarded user JWT | 300 ms | 1 | use learned affinities / global popularity, `degraded: true` |
 | 8 | recommendation → catalog | `GET /v1/internal/movie-features?updated_since=&cursor=` | service credential | 5 s | 2 | keep stale features, log warning |
@@ -40,7 +40,9 @@ timeout, network error), never on 401/404/422, and reuse the same `X-Request-ID`
 
 ² Step 3.6: a watchlist PUT may spend up to 1.5 s in user-service confirming the movie with
 catalog (#9), so the BFF must wait longer than that or it gives up before user-service can
-answer. GET and DELETE never call catalog and keep 800 ms.
+answer. Built in step 3.8a with **no automatic retry**: a second 2.5 s wait (5 s in all) is
+worse than telling the user at once; adding is idempotent, so pressing again is safe. GET and
+DELETE never call catalog but share user-service's 1500 ms token-check budget (¹) with 1 retry.
 
 ³ Implemented in step 3.6 (`services/user-service/src/user_service/catalog_client.py`). The
 1.5 s deadline covers the whole check, retry included. It was added after a real test: with

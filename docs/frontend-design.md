@@ -57,6 +57,19 @@ The Next.js app is both the **UI** and the **BFF** (backend-for-frontend):
   (Wikidata, CC0), and call catalog from the server only (`lib/api/catalog.server.ts`, 800 ms,
   1 retry). `lib/api/http.ts` holds the timeout/retry/result logic shared with user-service.
 
+**As built in step 3.8a** (watchlist):
+- The movie page has an "Add to watchlist" / "Remove from watchlist" button: a plain form
+  posting to a Server Action (`app/watchlist/actions.ts`), so it works before JavaScript loads.
+  This replaces the draft's `PUT/DELETE /api/watchlist/[movieId]` route handler, as Phase 2 did
+  for preferences. The action checks the session and that the id is a UUID before calling
+  user-service. Saved state comes from `GET /v1/me/watchlist/contains`, fetched alongside the film;
+  if it fails, "Add" is shown (adding is idempotent).
+- Adding waits up to 2.5 s with no retry; failures are explained ("full", "no longer in the
+  catalog", "couldn't confirm right now, nothing was saved") and the button never claims "saved".
+- `/watchlist`: one page of 24 ids from user-service (newest first), then ONE catalog batch-get
+  for those films, joined in `lib/watchlist.ts`. A film catalog no longer has shows as "No longer
+  available" with Remove. Remove reloads the list (`refresh()`); Next page / first page links.
+
 ## 3. Component inventory
 
 ```

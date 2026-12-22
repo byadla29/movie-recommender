@@ -8,13 +8,19 @@ import { getServiceUrls } from "@/lib/config";
 import {
   type Consent,
   deleteMyAccountData,
+  deleteWatchlistItem,
   getMyConsents,
   getMyPreferences,
+  getMyWatchlist,
+  getWatchlistContains,
   type Preferences,
   type PreferencesInput,
   putMyConsent,
   putMyPreferences,
+  putWatchlistItem,
   type UserServiceResult,
+  type WatchlistItem,
+  type WatchlistPage,
 } from "./user-service";
 
 /**
@@ -73,4 +79,21 @@ export function putMyConsentAsCurrentUser(purpose: string, granted: boolean): Pr
 
 export function deleteMyAccountDataAsCurrentUser(): Promise<UserServiceResult<void>> {
   return asCurrentUser("delete_account_data", deleteMyAccountData);
+}
+
+export function addToMyWatchlist(movieId: string): Promise<UserServiceResult<WatchlistItem>> {
+  // not_found (no such film) and "full" are answers for the user, not outages to log.
+  return asCurrentUser("put_watchlist_item", (url, token) => putWatchlistItem(url, token, movieId), ["not_found"]);
+}
+
+export function removeFromMyWatchlist(movieId: string): Promise<UserServiceResult<void>> {
+  return asCurrentUser("delete_watchlist_item", (url, token) => deleteWatchlistItem(url, token, movieId));
+}
+
+export function getMyWatchlistPage(limit: number, cursor: string | null): Promise<UserServiceResult<WatchlistPage>> {
+  return asCurrentUser("get_watchlist", (url, token) => getMyWatchlist(url, token, { limit, cursor }), ["invalid"]);
+}
+
+export function whichAreInMyWatchlist(movieIds: string[]): Promise<UserServiceResult<{ movie_ids: string[] }>> {
+  return asCurrentUser("watchlist_contains", (url, token) => getWatchlistContains(url, token, movieIds));
 }

@@ -256,7 +256,7 @@ POST /v1/me/events
 | Route | Purpose |
 |---|---|
 | `POST /api/events` | Receives browser event batches, attaches token, forwards |
-| `PUT/DELETE /api/watchlist/[movieId]` | Watchlist toggles |
+| ~~`PUT/DELETE /api/watchlist/[movieId]`~~ | Watchlist toggles: built as Server Actions instead (step 3.8a, `app/watchlist/actions.ts`) |
 | `PUT /api/preferences` | Onboarding/settings submit |
 | `DELETE /api/account` | Orchestrates cross-service deletion |
 

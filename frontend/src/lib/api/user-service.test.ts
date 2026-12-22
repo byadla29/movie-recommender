@@ -1,7 +1,16 @@
 import { redirect } from "next/navigation";
 import { describe, expect, it, vi } from "vitest";
 
-import { callUserService, deleteMyAccountData, getMyPreferences, type Preferences } from "./user-service";
+import {
+  callUserService,
+  deleteMyAccountData,
+  deleteWatchlistItem,
+  getMyPreferences,
+  getMyWatchlist,
+  getWatchlistContains,
+  type Preferences,
+  putWatchlistItem,
+} from "./user-service";
 
 const BASE = "http://user-service.test";
 const TOKEN = "header.payload.signature-of-a-fake-token";
@@ -189,5 +198,70 @@ describe("callUserService", () => {
       const result = await getMyPreferences(BASE, TOKEN, { fetchImpl: respondWith(status, PREFS) });
       expect(JSON.stringify(result)).not.toContain(TOKEN);
     }
+  });
+});
+
+describe("watchlist calls", () => {
+  const ID = "c78a9e88-a25b-47d4-9ecb-d5598f73d997";
+  const timeouts: number[] = [];
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+
+  function recordTimeouts() {
+    timeouts.length = 0;
+    return vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+      timeouts.push(ms);
+      return realTimeout(ms);
+    });
+  }
+
+  it("adds with a 2.5 s timeout and does NOT retry (user-service may spend 1.5 s on catalog)", async () => {
+    const spy = recordTimeouts();
+    const fetchImpl = respondWith(503);
+
+    const result = await putWatchlistItem(BASE, "token-1", ID, { fetchImpl });
+
+    expect(result).toEqual({ ok: false, reason: "unavailable", status: 503 });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(timeouts).toEqual([2500]);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BASE}/v1/me/watchlist/${ID}`);
+    expect(init.method).toBe("PUT");
+    spy.mockRestore();
+  });
+
+  it("treats 200 (already saved) as success, like 201", async () => {
+    const item = { movie_id: ID, added_at: "2026-12-21T10:00:00Z" };
+
+    expect(await putWatchlistItem(BASE, "t", ID, { fetchImpl: respondWith(200, item) })).toEqual({ ok: true, data: item });
+  });
+
+  it("removes with one retry (DELETE is always safe to repeat)", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+
+    await deleteWatchlistItem(BASE, "t", ID, { fetchImpl });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].method).toBe("DELETE");
+  });
+
+  it("lists a page with limit and cursor, escaped", async () => {
+    const fetchImpl = respondWith(200, { items: [], next_cursor: null });
+
+    await getMyWatchlist(BASE, "t", { limit: 24, cursor: "a+b/c=" }, { fetchImpl });
+
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    expect(url).toBe(`${BASE}/v1/me/watchlist?limit=24&cursor=a%2Bb%2Fc%3D`);
+  });
+
+  it("asks which films are saved with comma-separated ids", async () => {
+    const fetchImpl = respondWith(200, { movie_ids: [ID] });
+
+    const result = await getWatchlistContains(BASE, "t", [ID, "91aa0000-0000-4000-8000-000000000002"], { fetchImpl });
+
+    expect(result).toEqual({ ok: true, data: { movie_ids: [ID] } });
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    expect(url).toBe(`${BASE}/v1/me/watchlist/contains?movie_ids=${ID}%2C91aa0000-0000-4000-8000-000000000002`);
   });
 });

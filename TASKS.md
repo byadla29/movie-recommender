@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.8 — Frontend: watchlist page/buttons, popular rows, data credits, `/about/data`.**
+Next step: **3.8b — Frontend: popular rows on Home (labelled), data credits, `/about/data`.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -129,7 +129,8 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note); local catalog = 4,871 real films
 - [x] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [x] 3.7 Frontend: search page + movie details page
-- [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), data-source credits (Wikidata), `/about/data`
+- [x] 3.8a Frontend: watchlist button (movie page) + `/watchlist` page via Server Actions
+- [ ] 3.8b Frontend: popular rows (labelled), data-source credits (Wikidata), `/about/data`
 - [ ] 3.9 Phase 3 acceptance checks + docs
 
 ### Verified (Phase 3)
@@ -195,6 +196,12 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.7 | signed-out visits to `/search?q=baahubali`, a real movie, a malformed id | HTTP 200 with streamed sign-in redirect (known Clerk + Cache Components behaviour); **no film data in the page** |
 | 3.7 | frontend container → catalog (the URL the pages use) | baahubali → both films 178 ms (first connection); te + thriller + 2015+ → Saaho, Pushpa 1 & 2 in 95 ms; languages 9 ms |
 | 3.7 | owner's browser check (signed in) | owner approved the commit; no separate browser result reported |
+| 3.8a | frontend lint, typecheck | clean |
+| 3.8a | frontend tests (Vitest, run from `C:\`) | 153 passed in 19 files (31 new: watchlist client ×5 incl. PUT 2.5 s + no retry, DELETE one retry; batch-get ×2; join/messages/cursor/id rules ×9; Server Actions ×13 incl. tampered forms call nothing, failures never claim "saved", signed-out error not swallowed, remove refreshes only on success; button ×2) |
+| 3.8a | production build in the rebuilt frontend container | compiled; `/watchlist` partially prerendered; all 5 containers healthy |
+| 3.8a | signed-out `/watchlist` (with and without cursor) | HTTP 200 with streamed sign-in redirect; no watchlist content |
+| 3.8a | frontend container → catalog batch-get / user-service | real Baahubali id found + made-up id in `missing` (114 ms); user-service watchlist without token → 401 |
+| 3.8a | owner's browser check (signed in: add, list, remove) | owner approved the commit; no separate browser result reported |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs

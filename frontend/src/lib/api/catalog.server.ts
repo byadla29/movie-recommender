@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getServiceUrls } from "@/lib/config";
 
 import {
+  batchGetMovies,
   type CatalogResult,
   getGenres,
   getLanguages,
@@ -47,4 +48,8 @@ export function getCatalogGenres() {
 
 export function getCatalogLanguages() {
   return call("get_languages", getLanguages);
+}
+
+export function getCatalogMoviesByIds(ids: string[]) {
+  return call("batch_get_movies", (url) => batchGetMovies(url, ids));
 }

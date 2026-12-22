@@ -97,3 +97,23 @@ export function getGenres(baseUrl: string, options: CatalogOptions = {}) {
 export function getLanguages(baseUrl: string, options: CatalogOptions = {}) {
   return get<{ items: LanguageCount[] }>(baseUrl, "/v1/languages", options);
 }
+
+export interface BatchGetResult {
+  items: MovieSummary[]; // found movies, in the order asked
+  missing: string[]; // asked ids that don't exist (any more)
+}
+
+/**
+ * Up to 100 movies by id in one call (catalog `POST /v1/movies/batch-get`). It is a read
+ * sent as POST only because 100 ids don't fit nicely in a URL, so one retry is safe.
+ */
+export function batchGetMovies(baseUrl: string, ids: string[], options: CatalogOptions = {}) {
+  const { timeoutMs = CATALOG_TIMEOUT_MS, ...rest } = options;
+  return callService<BatchGetResult>(`${baseUrl}/v1/movies/batch-get`, {
+    ...rest,
+    method: "POST",
+    body: { ids },
+    timeoutMs,
+    retries: 1,
+  });
+}

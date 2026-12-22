@@ -5,15 +5,19 @@ import { Suspense } from "react";
 
 import { DataCredit } from "@/components/movie/DataCredit";
 import { PosterPlaceholder } from "@/components/movie/PosterPlaceholder";
+import { WatchlistButton } from "@/components/movie/WatchlistButton";
 import type { MovieDetails } from "@/lib/api/catalog";
 import { getCatalogMovie } from "@/lib/api/catalog.server";
+import { whichAreInMyWatchlist } from "@/lib/api/user-service.server";
 import { requireSignedIn } from "@/lib/identity.server";
 import { formatRuntime, nativeTitle, popularityText, releaseText } from "@/lib/movie-format";
 import { labelFor, languageName } from "@/lib/vocab";
+import { isMovieId } from "@/lib/watchlist";
+
+import { toggleWatchlist } from "../../watchlist/actions";
 
 export const metadata: Metadata = { title: "Movie · Movie Discovery" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IMDB_ID = /^tt\d{1,10}$/;
 const WIKIDATA_ID = /^Q\d{1,12}$/;
 
@@ -35,9 +39,10 @@ export default function MoviePage({ params }: PageProps<"/movies/[id]">) {
 async function Movie({ params }: Pick<PageProps<"/movies/[id]">, "params">) {
   await requireSignedIn();
   const { id } = await params;
-  if (!UUID.test(id)) notFound(); // can't be a movie id: don't even ask catalog
+  if (!isMovieId(id)) notFound(); // can't be a movie id: don't even ask catalog
 
-  const result = await getCatalogMovie(id);
+  // Two independent calls, made at the same time: the film, and whether I saved it.
+  const [result, saved] = await Promise.all([getCatalogMovie(id), whichAreInMyWatchlist([id])]);
   if (!result.ok && result.reason === "not_found") notFound();
   if (!result.ok) {
     return (
@@ -46,10 +51,12 @@ async function Movie({ params }: Pick<PageProps<"/movies/[id]">, "params">) {
       </p>
     );
   }
-  return <MovieView movie={result.data} />;
+  // If user-service didn't answer, offer "Add": adding is idempotent, so pressing it for a
+  // film that was already saved just confirms it.
+  return <MovieView movie={result.data} saved={saved.ok && saved.data.movie_ids.includes(id)} />;
 }
 
-function MovieView({ movie }: { movie: MovieDetails }) {
+function MovieView({ movie, saved }: { movie: MovieDetails; saved: boolean }) {
   const native = nativeTitle(movie);
   const released = releaseText(movie);
   const imdb = movie.external_ids.imdb;
@@ -81,6 +88,7 @@ function MovieView({ movie }: { movie: MovieDetails }) {
             {native}
           </p>
         )}
+        <WatchlistButton action={toggleWatchlist} movieId={movie.id} initialSaved={saved} />
         {movie.overview && <p className="mt-4 text-zinc-800 dark:text-zinc-200">{movie.overview}</p>}
 
         <dl className="mt-6 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">

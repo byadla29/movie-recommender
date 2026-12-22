@@ -42,6 +42,9 @@ export function SiteHeader() {
               <Link href="/search" className="rounded-md px-3 py-1.5 font-medium hover:bg-zinc-100 focus-visible:outline-2 dark:hover:bg-zinc-800">
                 Search
               </Link>
+              <Link href="/watchlist" className="rounded-md px-3 py-1.5 font-medium hover:bg-zinc-100 focus-visible:outline-2 dark:hover:bg-zinc-800">
+                Watchlist
+              </Link>
               <Link href="/settings" className="rounded-md px-3 py-1.5 font-medium hover:bg-zinc-100 focus-visible:outline-2 dark:hover:bg-zinc-800">
                 Settings
               </Link>
