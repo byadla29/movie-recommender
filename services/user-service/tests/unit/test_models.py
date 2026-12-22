@@ -15,6 +15,7 @@ def test_expected_tables_exist() -> None:
         "user_languages",
         "user_genres",
         "user_consents",
+        "watchlist_items",
     }
 
 

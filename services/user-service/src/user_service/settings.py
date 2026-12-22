@@ -39,7 +39,16 @@ class Settings(BaseSettings):
     auth_clock_skew_seconds: int = 5  # tolerance for clocks that differ slightly
     auth_jwks_timeout_seconds: float = 3.0
 
-    @field_validator("auth_issuer", "auth_jwks_url", "auth_audience", mode="before")
+    # --- catalog-service: confirms a movie exists before it is added to a watchlist ---
+    # e.g. http://catalog-service:8000 in Compose. Unset = adding answers 503 (we never store
+    # a movie id nobody has confirmed). Timeout and one retry: docs/service-communication.md #9.
+    catalog_service_url: str | None = None
+    catalog_timeout_seconds: float = 0.5  # per attempt, once the host name is resolved
+    catalog_deadline_seconds: float = 1.5  # whole check incl. name lookup and the retry
+
+    @field_validator(
+        "auth_issuer", "auth_jwks_url", "auth_audience", "catalog_service_url", mode="before"
+    )
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         """Treat `AUTH_ISSUER=` (empty) the same as not setting it."""

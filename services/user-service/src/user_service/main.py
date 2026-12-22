@@ -11,6 +11,7 @@ from user_service.api.account import router as account_router
 from user_service.api.consents import router as consents_router
 from user_service.api.health import router as health_router
 from user_service.api.preferences import router as preferences_router
+from user_service.api.watchlist import router as watchlist_router
 from user_service.errors import register_exception_handlers, register_problem_schema
 from user_service.logging_config import configure_logging
 from user_service.request_context import RequestContextMiddleware
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(preferences_router)
+    app.include_router(watchlist_router)
     app.include_router(consents_router)
     app.include_router(account_router)
     register_problem_schema(app)

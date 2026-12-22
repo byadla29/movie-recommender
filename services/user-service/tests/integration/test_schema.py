@@ -21,14 +21,28 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from user_service.db import Base
-from user_service.models import User, UserConsent, UserGenre, UserLanguage, UserPreferences
+from user_service.models import (
+    User,
+    UserConsent,
+    UserGenre,
+    UserLanguage,
+    UserPreferences,
+    WatchlistItem,
+)
 from user_service.settings import get_settings
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_INTEGRATION") != "1", reason="set RUN_INTEGRATION=1 to run"
 )
 
-USER_TABLES = {"users", "user_preferences", "user_languages", "user_genres", "user_consents"}
+USER_TABLES = {
+    "users",
+    "user_preferences",
+    "user_languages",
+    "user_genres",
+    "user_consents",
+    "watchlist_items",
+}
 
 
 def _alembic_config() -> Config:
@@ -47,6 +61,7 @@ def _user_with_everything(session: Session) -> User:
     ]
     user.genres = [UserGenre(genre_slug="thriller"), UserGenre(genre_slug="drama")]
     user.consents = [UserConsent(purpose="personalization_tracking", granted=False)]
+    user.watchlist = [WatchlistItem(movie_id=uuid.uuid4()), WatchlistItem(movie_id=uuid.uuid4())]
     session.add(user)
     session.flush()
     return user
@@ -111,7 +126,7 @@ def test_deleting_a_user_deletes_all_their_rows(session: Session) -> None:
     # A plain SQL DELETE: proves Postgres' ON DELETE CASCADE does it, not Python code.
     session.execute(delete(User).where(User.id == user_id))
 
-    for model in (UserPreferences, UserLanguage, UserGenre, UserConsent):
+    for model in (UserPreferences, UserLanguage, UserGenre, UserConsent, WatchlistItem):
         remaining = session.scalar(
             select(func.count()).select_from(model).where(model.user_id == user_id)
         )

@@ -78,8 +78,13 @@ watchlist_items (
   added_at  timestamptz NOT NULL,
   PRIMARY KEY (user_id, movie_id)
 )
-INDEX watchlist_items (user_id, added_at DESC, movie_id)   -- keyset pagination
+INDEX watchlist_items (user_id, added_at, movie_id)   -- keyset pagination, read backwards
 ```
+
+Implemented in user-service migration `0004` (step 3.6). The index is ascending: Postgres
+reads it backwards for "newest first" (`ORDER BY added_at DESC, movie_id DESC`), and the
+page condition `(added_at, movie_id) < (cursor)` uses the same index. At most 1,000 items
+per user (checked under a row lock on `users`, so two adds at once cannot exceed it).
 
 `movie_id` has no FK because the movie lives in another database. Integrity is enforced
 at write time by calling catalog `GET /v1/movies/{id}`. If a movie is later removed from

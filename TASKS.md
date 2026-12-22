@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.6 — Watchlist in user-service.**
+Next step: **3.7 — Frontend: search page + movie details page.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -127,7 +127,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.5a Catalog ready for real data: `release_year`, `wikidata` source, popularity `metric`, check-constraint names repaired (migration 0003), ADR 0002 (Wikidata instead of TMDB)
 - [x] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test (migration 0003)
 - [x] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note); local catalog = 4,871 real films
-- [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
+- [x] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [ ] 3.7 Frontend: search page + movie details page
 - [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), data-source credits (Wikidata), `/about/data`
 - [ ] 3.9 Phase 3 acceptance checks + docs
@@ -181,6 +181,13 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.5b | catalog-service ruff, format, mypy | clean |
 | 3.5b | catalog-service unit tests | 164 passed (52 new: mapping incl. titles/dates/runtime units/genres/adult/labels, SPARQL client: User-Agent, 1 s spacing, Retry-After, backoff, no retry on 4xx/500, contact never in errors; query injection rejected; fetch with fake Wikidata; CLI: no contact → no network, bad args) |
 | 3.5b | catalog-service integration tests | 72 passed (5 new: import twice + IMDb links, corrected IMDb id replaces link, API labels sitelinks, later run with same data changes nothing, unchanged metric keeps its date) |
+| 3.6 | migration 0004 (`watchlist_items`) rehearsed in a rolled-back transaction | 0003 → 0004 (table + index) → 0003 → 0004; real DB still at 0003 with its 1 user afterwards; then applied for real by the integration fixture (additive, empty table) |
+| 3.6 | user-service ruff, format, mypy; OpenAPI export `--check` | clean; contract +4 watchlist endpoints |
+| 3.6 | user-service unit tests | 134 passed (42 new: catalog client with fake network: 200/404, one retry after timeout/refused/500/502/503, gives up after 2, other 4xx not retried, unset URL fails closed, request ID forwarded, 0.5 s timeout, **hanging call stops at the deadline, even with all 4 workers stuck**; cursor round trip + 7 malformed; id lists: order, duplicates, 100 ok / 101 rejected; 401 ×4; 422 ×7 before any DB call) |
+| 3.6 | user-service integration tests (real Postgres, fake catalog) | 45 passed (11 new: add 201 then 200 with one catalog call; unknown 404 leaves no user row; catalog down → 503 + Retry-After, nothing saved; catalog down still allows list/remove/re-add; full list 409 without catalog call; newest first, 3 pages of 2+2+1 with timestamp ties, no repeats; reading creates no user; contains in asked order; remove idempotent; bob can't see/change alice's list; account deletion removes watchlist) |
+| 3.6 | real Docker: user-service's catalog client inside its container | real Baahubali id → exists (42–65 ms incl. new connection), made-up id → not found (6–9 ms); no token → 401 |
+| 3.6 | **found problem** in the outage test (catalog container stopped) | one check took **10.3 s**, not ~1 s: Docker DNS needs 3–7 s to say "no such name" (measured) and httpx's timeout starts after name lookup. Fixed: 1.5 s deadline for the whole check on a 4-worker pool. Re-test: **1.5 s** → 503; `/ready` stays ready; catalog back → works again with no restart |
+| 3.6 | **found design conflict** (Phase 0 docs) | BFF waited 800 ms for watchlist PUT, but user-service may need up to 1.5 s to confirm with catalog → BFF PUT timeout set to 2,500 ms in service-communication.md (BFF built in 3.8) |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
@@ -221,6 +228,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | P2-j | BFF→user-service: pure client (token + URL as inputs) + `server-only` wrapper getting the Clerk token; typed results; 1500 ms timeout; 1 retry for reads on "unavailable" only | Step 2.7 |
 | P2-l | One `/settings` page (preferences summary + Edit, consent toggle, delete account); deletion = user-service then Clerk `deleteUser`, then browser `signOut` → `/goodbye`; typed "DELETE" checked on server; service calls wait for `connection()` and never swallow Next.js internal errors | Step 2.9 |
 | P2-k | Onboarding = one page, four fieldsets, real `<form>` + Server Action (works without JS); 5 ordered language slots; quick checks in the BFF, user-service authoritative; preferences then consent as two idempotent PUTs; idempotent PUTs retried once; `/home` redirects to `/onboarding` on 404; frontend gets vocab copies via `sync-vocab.sh` | Step 2.8 |
+| P3-a | Watchlist add confirms the movie with catalog (`GET /v1/movies/{id}`): 0.5 s per attempt, 1 retry (timeout/network/5xx), **1.5 s hard deadline**, 4 concurrent checks max; already-saved movies skip the call; no catalog → 503, never store unconfirmed ids; `/ready` independent of catalog; 1,000 items per user (row lock); allowed before onboarding | Step 3.6 |
 
 ## Blockers / needs from owner
 - None. (TMDB is not used: ADR 0002. `WIKIDATA_CONTACT` is set in the owner's local `.env`.)

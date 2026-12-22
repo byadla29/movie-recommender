@@ -92,7 +92,7 @@ migrating IdPs later needs a mapping table. (Decision D3 in `implementation-plan
 |---|---|---|
 | recommendation-service down/slow (>1.5 s) | No personalized rows | BFF falls back to catalog `GET /v1/movies?sort=popularity` rows labeled "Popular" |
 | user-service down when rec-service needs prefs | Can't personalize by explicit prefs | rec-service uses its stored learned affinities; if none, global popularity; response flags `degraded: true` |
-| catalog-service down | Can't hydrate cards, search, or details | BFF shows error state for those sections; watchlist IDs still listed with retry |
+| catalog-service down | Can't hydrate cards, search, or details; can't add new watchlist items | BFF shows error state for those sections; watchlist IDs still listed with retry; watchlist add → 503 within 1.5 s (removing, listing and re-adding saved movies still work) |
 | catalog feature sync fails | rec-service uses stale features | Last successful `synced_at` exposed on `/ready` details; stale > 24 h logs a warning |
 | IdP JWKS unreachable | Can't validate new tokens | Key set cached ~5 min (re-fetched on unknown `kid`); fetch failure → 503 + `Retry-After` (not 401: the token may be fine); unknown `kid` → 401; never "allow" |
 | Duplicate event submissions (retries) | Double counting | `event_id` primary key → `ON CONFLICT DO NOTHING` |

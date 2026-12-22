@@ -88,6 +88,20 @@ GET /v1/me/watchlist?limit=2
         "next_cursor": "eyJhIjoi…" }
 ```
 
+**Watchlist as built (step 3.6).**
+- `PUT /v1/me/watchlist/{movie_id}` → **201** `{"movie_id", "added_at"}` when added, **200**
+  with the same body (first `added_at` kept) when already there. A new movie is confirmed
+  with catalog first: unknown → **404**; catalog unreachable or no answer within 1.5 s →
+  **503** with `Retry-After: 5`, nothing stored; 1,000 items already → **409**. An
+  already-saved movie never calls catalog. Works before onboarding (creates the user row).
+- `DELETE /v1/me/watchlist/{movie_id}` → **204** always (never calls catalog).
+- `GET /v1/me/watchlist?limit=1..100 (default 20)&cursor=` → newest first; `next_cursor` is
+  `null` on the last page. A malformed cursor → 422.
+- `GET /v1/me/watchlist/contains?movie_ids=a,b` → `{"movie_ids": [...]}`: the asked ids that
+  are saved, in the order asked. 1–100 distinct UUIDs (duplicates ignored), else 422.
+- Reading (list, contains) never creates a user row. A movie later dropped from the catalog
+  stays in the list; the UI (step 3.8) shows it as unavailable.
+
 ## 2. catalog-service
 
 | Method | Path | Auth | Purpose |
