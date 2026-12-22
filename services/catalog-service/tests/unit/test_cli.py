@@ -38,3 +38,35 @@ def test_unknown_command_is_a_usage_error() -> None:
         cli.run(["import-everything"])
 
     assert caught.value.code == 2
+
+
+def test_wikidata_import_needs_a_contact_before_any_network_call(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("WIKIDATA_CONTACT", raising=False)
+
+    def no_network(*_: object, **__: object) -> None:
+        raise AssertionError("must not contact Wikidata without a contact")
+
+    monkeypatch.setattr(cli, "SparqlClient", no_network)
+
+    exit_code = cli.run(["import-wikidata", "--max-per-language", "5", "--dry-run"])
+
+    assert exit_code == 1
+    assert "WIKIDATA_CONTACT is not set" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--languages", "xx"],
+        ["--languages", ""],
+        ["--max-per-language", "0"],
+        ["--max-per-language", "5001"],
+    ],
+)
+def test_wikidata_import_rejects_bad_arguments(arguments: list[str]) -> None:
+    with pytest.raises(SystemExit) as caught:
+        cli.run(["import-wikidata", *arguments])
+
+    assert caught.value.code == 2

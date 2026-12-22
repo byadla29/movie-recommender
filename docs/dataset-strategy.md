@@ -66,6 +66,21 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
 - **Our use:** popularity proxy = `sitelinks` (labelled as such); no posters or ratings.
 - **Limitations:** genre labels need mapping to our slugs; release countries rarely recorded
   for Indian films; descriptions are one-liners.
+- **How we import it (step 3.5b):** `bash scripts/import-wikidata.sh` (runs
+  `catalog import-wikidata` in the container; the contact is passed to that one command only).
+  It takes the top 1,250 films per language (te, hi, ta, en) by sitelinks, fetches details in
+  batches of 50 (1 s apart, retries honour `Retry-After`), maps them, and writes everything
+  in one transaction. Adult-genre films are skipped. A film found under two languages is kept
+  once; native titles lose Wikipedia notes such as "(1999 फ़िल्म)".
+- **Imported catalog (2026-12-21):** 4,871 films, fetched in about 3–6 min with about 105
+  requests. Counted after the first run (4,870 films: te 1,249 · en 1,234 · hi 1,224 ·
+  ta 1,163): every film has an overview; year known for te 98%, hi 100%, ta 93%,
+  en 100%; exact day: en 99%, te/hi/ta 25–29%; runtime: en 100%, hi 69%, te 17%, ta 14%;
+  IMDb id 4,822; at least one of our genres 86%.
+- **Known gaps:** genre labels we do not map yet (most common: LGBTQ-related, teen, epic,
+  psychological thriller); production countries outside our vocabulary are dropped (e.g. DE,
+  FR); only the original-language title is stored, so Hindi-script "बाहुबली" does not find the
+  Telugu film (Latin or Telugu script does).
 
 ### 2.4 IMDb non-commercial datasets
 - **Terms (summary):** personal and non-commercial use only; no republishing.

@@ -1,7 +1,7 @@
 # TASKS
 
 Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.5b — Wikidata import command.**
+Next step: **3.6 — Watchlist in user-service.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -126,7 +126,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.4 Search & browse (full-text + trigram, filters, sort, pagination); p95 measured on 5k+ movies
 - [x] 3.5a Catalog ready for real data: `release_year`, `wikidata` source, popularity `metric`, check-constraint names repaired (migration 0003), ADR 0002 (Wikidata instead of TMDB)
 - [x] 3.5-fix user-service: repair its 8 doubled check-constraint names (same 0002 bug) + guard test (migration 0003)
-- [ ] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note)
+- [x] 3.5b Wikidata import command (contact in User-Agent, batched, polite retries, genre mapping, CC0 licence note); local catalog = 4,871 real films
 - [ ] 3.6 Watchlist in user-service (validates movie via catalog: first service-to-service call)
 - [ ] 3.7 Frontend: search page + movie details page
 - [ ] 3.8 Frontend: watchlist page/buttons, popular rows (labelled), data-source credits (Wikidata), `/about/data`
@@ -169,6 +169,18 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.5-fix | user-service migration 0003 (renames only) rehearsed in a rolled-back transaction | 0002: 8/8 doubled → upgrade 0/8 → downgrade 8/8 → re-upgrade 0/8; real DB still at 0002 afterwards; 1 user untouched |
 | 3.5-fix | user-service ruff, format, mypy; unit; integration | clean; 92 passed; 34 passed (1 new: DB CHECK names = models) |
 | 3.5-fix | real user_db after tests; rebuilt user-service container | version 0003, 0 doubled names, 1 user kept; `/ready` → ready (database ok, migrations ok); OpenAPI no drift |
+| 3.5b | **decision** (owner): delete the 30 fictional fixture movies from the local catalog before the real import | one transaction: 30 movies + their rows deleted, 5 import runs kept as history; fixture file + `import-fixtures` kept for tests/demos |
+| 3.5b | dry runs (`--dry-run`, nothing written) | 20/lang: 76 usable films, 183 s; 50/lang: 190 usable, 1 adult skipped, 131 s; in Docker 10/lang: 37 usable, service env holds no contact |
+| 3.5b | **full import #1** (1,250 per language) | 4,870 inserted in 363 s, 107 requests, DB write 38 s; 27 adult skipped; 103 found under two languages (kept once); 1 duplicate IMDb id dropped |
+| 3.5b | DB after import #1 | te 1,249 / en 1,234 / hi 1,224 / ta 1,163; year known te 98% hi 100% ta 93% en 100%; IMDb links 4,822; 86% have a genre |
+| 3.5b | **found problem**: ~380 native titles carried Wikipedia notes ("शूल (1999 फ़िल्म)") | `clean_label` strips a trailing "(…)" only if it contains a film word (9 tests); after import #2: 0 titles with such notes |
+| 3.5b | **found bug**: import #2 → `1 inserted, 4870 updated, 0 already up to date` | writer compared metric `(value, as_of)`; Wikidata runs are stamped "now", so every film looked changed (fixtures use a fixed date, so tests missed it). Fixed: compare values only; unchanged value keeps its first `as_of`. 2 regression tests |
+| 3.5b | **found problem** in migration tests | with Wikidata rows present, downgrading below 0003 rightly fails (old CHECK lacks `wikidata`); the 2 tests now empty the catalog inside their rolled-back transaction |
+| 3.5b | **import #3** (after the fix) | `0 inserted, 0 updated, 4871 already up to date`: idempotent on live data |
+| 3.5b | search/browse on 4,871 real films (real HTTP :8002, median of 5 warm, worst) | baahubali 19/27 ms, typo bahubali 20/31, Telugu బాహుబలి 18, Hindi दंगल 18, `the` 42/63, te popular 30/57 (Baahubali, RRR, Baahubali 2), ta thriller 2015+ 22/24 (24, I, Master), newest 21/24 (2026 films) |
+| 3.5b | catalog-service ruff, format, mypy | clean |
+| 3.5b | catalog-service unit tests | 164 passed (52 new: mapping incl. titles/dates/runtime units/genres/adult/labels, SPARQL client: User-Agent, 1 s spacing, Retry-After, backoff, no retry on 4xx/500, contact never in errors; query injection rejected; fetch with fake Wikidata; CLI: no contact → no network, bad args) |
+| 3.5b | catalog-service integration tests | 72 passed (5 new: import twice + IMDb links, corrected IMDb id replaces link, API labels sitelinks, later run with same data changes nothing, unchanged metric keeps its date) |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
@@ -211,7 +223,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | P2-k | Onboarding = one page, four fieldsets, real `<form>` + Server Action (works without JS); 5 ordered language slots; quick checks in the BFF, user-service authoritative; preferences then consent as two idempotent PUTs; idempotent PUTs retried once; `/home` redirects to `/onboarding` on 404; frontend gets vocab copies via `sync-vocab.sh` | Step 2.8 |
 
 ## Blockers / needs from owner
-- Step 3.5: TMDB API key (free, non-commercial) in a git-ignored file; steps 3.1–3.4 and 3.6–3.8 work with fixtures.
+- None. (TMDB is not used: ADR 0002. `WIKIDATA_CONTACT` is set in the owner's local `.env`.)
 
 ## Known issues / risks
 - Vitest fails on Windows when the shell cwd has a lowercase drive letter (`c:\`); run from `C:\` (see README).

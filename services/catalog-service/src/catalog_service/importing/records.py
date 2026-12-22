@@ -26,3 +26,5 @@ class MovieRecord:
     releases: dict[str, date | None] = field(default_factory=dict)
     # metric name -> value, e.g. {"popularity": 41.2}; stored per source with an as-of time
     metrics: dict[str, float] = field(default_factory=dict)
+    # the same film's id in other catalogues, e.g. {"imdb": "tt2631186"} (links MovieLens later)
+    other_ids: dict[str, str] = field(default_factory=dict)

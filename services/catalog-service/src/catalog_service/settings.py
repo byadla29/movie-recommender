@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     # used, and stored paths can't contain a host (DB check), so we never link elsewhere.
     poster_base_url: str = "https://image.tmdb.org/t/p"
 
+    # Wikidata import (docs/adr/0002). Wikimedia requires automated clients to name a way to
+    # contact their owner in the User-Agent; without it requests are refused (HTTP 403).
+    # Set WIKIDATA_CONTACT (an email or URL) in .env: it is sent only to Wikidata.
+    wikidata_contact: SecretStr | None = None
+    wikidata_sparql_url: str = "https://query.wikidata.org/sparql"
+
 
 @lru_cache
 def get_settings() -> Settings:

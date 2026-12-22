@@ -97,9 +97,20 @@ def test_check_constraint_names_in_the_database_match_the_models(connection: Con
     assert actual == expected
 
 
+def _without_catalog_data(connection: Connection) -> None:
+    """Empty the catalog inside the test's rolled-back transaction (the real rows come back).
+
+    Downgrading below 0003 re-adds a CHECK that only knows tmdb/movielens/fixture, so it
+    rightly fails while Wikidata rows exist. These tests are about the migrations, not the data.
+    """
+    connection.execute(delete(Movie))  # cascades to genres links, countries, ids, metrics
+    connection.execute(delete(ImportRun))
+
+
 def test_migration_downgrades_and_upgrades_cleanly(connection: Connection) -> None:
     config = alembic_config()
     config.attributes["connection"] = connection  # inside our rolled-back transaction
+    _without_catalog_data(connection)
 
     command.downgrade(config, "0001")
     assert CATALOG_TABLES.isdisjoint(inspect(connection).get_table_names())
@@ -283,6 +294,7 @@ def test_a_finished_import_run_is_accepted(session: Session) -> None:
 def test_migration_0003_fills_the_year_from_existing_dates(connection: Connection) -> None:
     config = alembic_config()
     config.attributes["connection"] = connection
+    _without_catalog_data(connection)
     command.downgrade(config, "0002")
     movie_id = connection.scalar(
         text(

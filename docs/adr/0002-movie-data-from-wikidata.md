@@ -55,8 +55,15 @@ CLAUDE.md requires us to respect dataset terms.
     list India), so the "released in" country filter finds few of them. Revisit in Phase 4.
   - Popularity numbers from different sources (fictional fixtures vs Wikidata sitelinks)
     are different kinds of number. Sorting a mixed catalog by popularity compares them as if
-    they were one scale, so the fixture movies should not be mixed with real data
-    long-term. Decide in step 3.5b or Phase 4.
+    they were one scale. **Decided in step 3.5b:** the 30 fictional fixture movies were
+    deleted from the local catalog before the first Wikidata import (owner's choice); the
+    fixture file and `import-fixtures` stay for tests and demos on an empty database.
+  - Only the original-language title is stored, so a film is found by its English or
+    native-script title, not by a title in another Indian script.
+  - Some Wikidata genre labels have no slug yet (they are counted and printed by every
+    import), and production countries outside our vocabulary are dropped.
+  - `sitelinks` changes slowly. A metric keeps its `as_of` date until its value changes,
+    so `as_of` means "value unchanged since".
 
 ## Options considered
 
