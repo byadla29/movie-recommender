@@ -29,7 +29,8 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
                          (one Postgres server locally, three databases, three roles)
 
  Offline jobs (CLI, run manually or by cron later):
-   catalog-service:  import-tmdb / import-movielens   → catalog_db
+   catalog-service:  import-wikidata (Phase 3) / import-fixtures (tests) → catalog_db
+                     import-movielens (Phase 4, evaluation only)
    recommendation:   sync-features, compute-popularity, evaluate → reco_db / reports
 ```
 
@@ -39,7 +40,7 @@ Status: **Phase 0 draft — awaiting approval** · Last updated: 2026-11-18
 |---|---|---|
 | **frontend** (Next.js) | UI, session handling via IdP SDK, BFF aggregation (calls services server-side, hydrates IDs into cards), event batching from browser | Business rules, ranking, direct DB access |
 | **user-service** | Profile, country/region, languages, genres, consents, watchlist | Movie metadata, recommendations |
-| **catalog-service** | Movie metadata, genres, languages, countries, external IDs, source metrics (TMDB popularity, MovieLens aggregates), search, import jobs | User data, personalization |
+| **catalog-service** | Movie metadata, genres, languages, countries, external IDs, source metrics (Wikidata sitelinks as a labelled popularity proxy; MovieLens aggregates from Phase 4), search, import jobs | User data, personalization |
 | **recommendation-service** | Interaction events, user feature state, a *read-model copy* of movie features, popularity stats, candidate generation, ranking, explanations, evaluation | Being the source of truth for movie metadata or preferences |
 | **Identity provider** | Credentials, sign-up/in/out, MFA, issuing JWTs | Application data |
 | **PostgreSQL** | Three databases (`user_db`, `catalog_db`, `reco_db`), each with its own login role | Cross-database joins (impossible by design: separate DBs + roles) |

@@ -15,7 +15,7 @@ movie-recommender/
 ├─ data/
 │  ├─ fixtures/          fictional movies + synthetic users (committed, ours)
 │  ├─ scripts/           download + checksum helpers
-│  └─ raw/               git-ignored (MovieLens, TMDB dumps)
+│  └─ raw/               git-ignored (MovieLens downloads)
 ├─ docs/  (this folder) + adr/
 ├─ frontend/             Next.js app (UI + BFF)
 ├─ infra/postgres/init/  creates 3 databases + 3 roles
@@ -64,7 +64,8 @@ Timeline assumes **~10–15 hours/week**, solo, learning as we go. Weeks are rou
   cannot read user B's data (test); onboarding persists and redirects to `/home` placeholder.
 
 ### Phase 3 — Catalog & UX · ~3 weeks · depends on Phase 2, D2
-- catalog schema, fixture import, TMDB import CLI (bounded, ~5k titles te/hi/ta/en).
+- catalog schema, fixture import, ~~TMDB~~ **Wikidata** import CLI (bounded, ~5k titles te/hi/ta/en;
+  changed in step 3.5a, ADR 0002: TMDB's terms forbid ML use).
   MovieLens links/aggregates import **moved to Phase 4** (decided 2026-11-20: only needed for evaluation).
 - Search (FTS + trigram), details, batch-get, genres/languages endpoints.
 - Watchlist in user-service (validates movie via catalog).
@@ -110,7 +111,7 @@ are the most likely to run over (data cleaning, tuning).
 | ID | Decision | Recommendation | Alternatives |
 |---|---|---|---|
 | **D1** | Identity provider | **Clerk** — first-class Next.js App Router SDK, hosted UI, free dev tier, standard JWTs verifiable via JWKS in FastAPI | Auth0 (similar, heavier config); Keycloak self-hosted in Compose (no vendor account, teaches OIDC deeply, more ops); Supabase Auth |
-| **D2** | Metadata source | **TMDB API (non-commercial, attributed) + MovieLens for ratings/eval + fictional fixtures for tests** | Wikidata-only (CC0, but sparser); IMDb datasets (rejected: license) |
+| **D2** | Metadata source | ~~TMDB API~~ → **Wikidata (CC0)** since step 3.5a ([ADR 0002](adr/0002-movie-data-from-wikidata.md)) **+ MovieLens for ratings/eval + fictional fixtures for tests** | Wikidata-only (CC0, but sparser); IMDb datasets (rejected: license) |
 | **D3** | Cross-service user key | **IdP `sub` claim** stored as `user_sub` | Internal UUID from user-service (needs lookup/propagation) |
 | **D4** | Service-to-service auth for internal endpoints | **Static per-caller token in dev → OAuth2 client-credentials later** | mTLS (overkill now) |
 | **D5** | Database isolation | **One Postgres server, 3 databases, 3 roles** | 3 Postgres containers (heavier); schemas in one DB (weaker isolation) |

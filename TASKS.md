@@ -1,7 +1,7 @@
 # TASKS
 
-Current phase: **Phase 3 — Catalog & UX (in progress on branch `phase-3`)**
-Next step: **3.9 — Phase 3 acceptance checks + docs, then the phase PR.**
+Current phase: **Phase 3 — Catalog & UX (complete on branch `phase-3`; PR not opened yet)**
+Next step: **owner pushes `phase-3` and opens the Phase 3 PR; after merge, plan Phase 4 (recommendations) as small steps.**
 
 ## Phase 0 — Design (done)
 - [x] Inspect repository (only `CLAUDE.md` present; not yet a git repo)
@@ -131,7 +131,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - [x] 3.7 Frontend: search page + movie details page
 - [x] 3.8a Frontend: watchlist button (movie page) + `/watchlist` page via Server Actions
 - [x] 3.8b Frontend: popular rows (labelled), data-source credits (Wikidata), `/about/data`
-- [ ] 3.9 Phase 3 acceptance checks + docs
+- [x] 3.9 Phase 3 acceptance checks + docs (README, architecture, implementation plan now say Wikidata)
 
 ### Verified (Phase 3)
 | Step | Check | Result |
@@ -156,7 +156,7 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.4 | catalog-service integration tests vs Compose Postgres | 59 passed (21 new on the 30 fixtures: typo/prefix/case/original-title search, unrelated text finds nothing, AND/OR filters, country = released in, inclusive years, all 3 sorts page through all 30 with no repeats and never-increasing keys, relevance paging = single page, few-votes ratings sorted last, **insert during paging causes no repeat**, adult hidden, Telugu-script search ×3) |
 | 3.4 | **found bug**: Indic search | Python regex `\w` treats vowel signs as non-letters, so "తెలుగు" split into "త","ల","గ" (Postgres keeps one word). Fixed: words = letters + combining marks + digits |
 | 3.4 | **found problem**: deep pages slower | EXPLAIN on 5k movies: Postgres inlined the popularity subquery into ORDER BY and the keyset condition (up to 4× per movie) and the higher estimate triggered JIT (21 of 44 ms). Fixed: `MATERIALIZED` CTE + `jit=off` for this service's connections. Page 1 / 10 / 50 medians: before 39 / 74 / 58 ms → after 46 / 48 / 48 ms |
-| 3.4 | **p95 on 5,030 movies** (5,000 synthetic, rolled back; 11 scenarios × 50 requests, in-process, dev laptop) | runs: 47, 68 ms (before Docker restart); 104, 89, 66 ms (after restart, same code). Target p95 < 100 ms (our working budget inside the BFF's 800 ms timeout): met in 4 of 5 runs; laptop noise is large, re-measure on real TMDB data in 3.9 |
+| 3.4 | **p95 on 5,030 movies** (5,000 synthetic, rolled back; 11 scenarios × 50 requests, in-process, dev laptop) | runs: 47, 68 ms (before Docker restart); 104, 89, 66 ms (after restart, same code). Target p95 < 100 ms (our working budget inside the BFF's 800 ms timeout): met in 4 of 5 runs; laptop noise is large. **Re-measured in 3.9 on the 4,871 real Wikidata films: p95 76.8 and 75.7 ms (2 runs × 600 requests)** |
 | 3.4 | query plans | typo search: Postgres chose a full scan (11.6 ms); forced index route (BitmapOr of `ix_movies_search_tsv` + `ix_movies_title_trgm`) 5.8 ms — both fine at 5k; indexes confirmed usable |
 | 3.4 | rebuilt container, real HTTP on :8002 | typo `lantrn` → The Lantern Keeper; te by rating 7.8/7.4/7.2; ta + horror/mystery → The Coral Detective; `genres=` → 422; page 2 via cursor; cursor reused with other filter → 422 |
 | 3.5a | **decision**: TMDB terms read in full (2023-10-20 version) | §1.C forbids use "in connection with … a machine learning (ML) or artificial intelligence (AI) based Application"; ML training = commercial use; 6-month cache limit → owner chose **Wikidata (CC0)**; ADR 0002 |
@@ -208,6 +208,24 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | 3.8b | signed-out `/about/data` and `/` | 200; page content and the footer credit (Wikidata, CC0, About the data) present without signing in |
 | 3.8b | frontend container → catalog, the exact Home row queries | te: Baahubali (48), RRR (45), Baahubali 2 (36) in 212 ms (first connection); en / all: Titanic (139), Forrest Gump (138), The Godfather (133) in 30–36 ms; kn: 0 films ("no films in this language yet") in 9 ms |
 | 3.8b | owner's browser check (signed in: Home rows, footer, About the data) | owner approved the commit; no separate browser result reported |
+| 3.9 | **re-imports make no duplicates** (catalog DB) | 4,871 movies = 4,871 distinct Wikidata ids; 0 films without one; 4,823 distinct IMDb ids; metrics 4,871 = distinct (movie, source, metric). Only same title+year+language pair: "Gnana Soundari" 1948 ta = **two real rival films** (Q27116189, Q20649336; different directors). Import history: 4,870 inserted → (as_of bug, fixed in 3.5b) → `0 inserted, 0 updated, 4871 up to date` |
+| 3.9 | **licences recorded** in `import_runs` | every run (3 Wikidata, 5 fixture) has a licence note; 0 missing; Wikidata runs: "CC0 1.0 public domain dedication" |
+| 3.9 | **search p95 on real data**: `search_benchmark.py --real` (new flag: 0 synthetic films, 12 real-title scenarios incl. Telugu/Hindi script, typo, prefix, no match), 4,871 films, 12 × 50 requests, in-process, dev laptop | run 1: **p50 44.2 / p95 76.8 ms**; run 2: **p50 51.1 / p95 75.7 ms**; worst scenario p95 82.4 ms (prefix `pus`); target p95 < 100 ms met in both runs. Deep pages (most popular) p95: page 1 89.4 / 89.0, page 10 103.7 / 92.5, page 50 60.0 / 47.8 ms (one page-10 run just over budget: laptop noise, see 3.4) |
+| 3.9 | **pagination on real data**: walked every page with real cursors (limit 100, real HTTP :8002) | `language=te`: 13 pages, 1,249 films, 0 repeats, 0 missing (1.7 s); all films: 49 pages, 4,871, 0 repeats (3.6 s); te by release date: 13 pages, 1,249, 0 repeats. Plus the 3.4 tests (all sorts, insert during paging) |
+| 3.9 | frontend container → catalog (the network path pages use), 20 requests each | te popular row p50 16.6 ms; `bahubali` 10.7 ms; all-films row 23.0 ms; `pus` 18.6 ms; worst 97.6 ms (all well inside the 800 ms BFF timeout) |
+| 3.9 | **attribution visible** signed out | `/`, `/about/data`, `/search`, `/search?q=baahubali`, a movie URL: all 200 with Wikidata + CC0 in the footer |
+| 3.9 | **outage test**: catalog container stopped, then started | user-service's real catalog client: 1.504 / 1.503 / 1.502 s → `CatalogUnavailable` (1.5 s deadline holds); frontend fetch to catalog gave up at 805 ms (800 ms budget); frontend `/api/health` 200 and user-service `/health` 200 throughout; catalog back healthy in ~10 s, no other restarts |
+| 3.9 | full CI-equivalent run | user-service: ruff/format/mypy clean, unit 134, integration 45 passed; catalog-service: clean, unit 164, integration 72; recommendation-service: clean, unit 14, integration 5; OpenAPI `--check`, `check_vocab.py`, `sync-vocab.sh --check` OK; frontend lint + typecheck clean, Vitest 161 passed in 22 files, `npm run build` OK; catalog still 4,871 films after the integration tests; all 5 containers healthy |
+| 3.9 | owner's signed-in browser check (search → movie → add to watchlist → `/watchlist` → remove; Home rows) | see checklist in the 3.9 summary; result to be reported by owner |
+
+### Phase 3 acceptance (implementation-plan.md)
+| Criterion | Evidence |
+|---|---|
+| Re-running imports creates no duplicates | 3.2 + 3.5b tests (import twice → 0 new); real catalog: 3rd Wikidata import `0 inserted, 0 updated`; 3.9 DB check: 0 duplicate source ids |
+| Search p95 measured on 5k+ movies | 3.4: 5,030 movies (synthetic), p95 47–104 ms; 3.9: 4,871 real films, p95 76.8 / 75.7 ms. (Real catalog is 4,871, just under 5k: the synthetic 5k run covers the size) |
+| Pagination tested | 3.4 integration tests (3 sorts, no repeats, insert during paging); 3.9 every-page walk on real data, 0 repeats / 0 missing |
+| Attribution visible | footer credit on every page + `/about/data`, checked signed out (3.8b, 3.9) |
+| Licences recorded in `import_runs` | licence note required by the importer (3.2 tests); 3.9: 8/8 runs have one |
 
 ## Phase 4 — Recommendations
 - [ ] Feature sync + popularity jobs
@@ -249,6 +267,8 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 | P2-l | One `/settings` page (preferences summary + Edit, consent toggle, delete account); deletion = user-service then Clerk `deleteUser`, then browser `signOut` → `/goodbye`; typed "DELETE" checked on server; service calls wait for `connection()` and never swallow Next.js internal errors | Step 2.9 |
 | P2-k | Onboarding = one page, four fieldsets, real `<form>` + Server Action (works without JS); 5 ordered language slots; quick checks in the BFF, user-service authoritative; preferences then consent as two idempotent PUTs; idempotent PUTs retried once; `/home` redirects to `/onboarding` on 404; frontend gets vocab copies via `sync-vocab.sh` | Step 2.8 |
 | P3-a | Watchlist add confirms the movie with catalog (`GET /v1/movies/{id}`): 0.5 s per attempt, 1 retry (timeout/network/5xx), **1.5 s hard deadline**, 4 concurrent checks max; already-saved movies skip the call; no catalog → 503, never store unconfirmed ids; `/ready` independent of catalog; 1,000 items per user (row lock); allowed before onboarding | Step 3.6 |
+| P3-b | Movie data from Wikidata (CC0), not TMDB (terms forbid ML use); popularity = Wikipedia-article count, always labelled as a proxy; MovieLens deferred to Phase 4 (evaluation only) | ADR 0002, steps 3.5a–3.5b |
+| P3-c | BFF writes via Server Actions (`useActionState`), not BFF API routes; watchlist page = one user-service page + one catalog batch-get | Step 3.8a |
 
 ## Blockers / needs from owner
 - None. (TMDB is not used: ADR 0002. `WIKIDATA_CONTACT` is set in the owner's local `.env`.)
@@ -261,5 +281,8 @@ initial TMDB catalog target **~5,000 titles** (te, hi, ta, en).
 - Starlette warns that `httpx` in TestClient is deprecated in favour of `httpx2`; harmless for now.
 - 14 "high" npm audit findings are in dev-only dependencies; production deps report 0.
 - GitHub Action versions in CI are pinned to major tags, not commit SHAs (tighten in Phase 6).
+- Search speed is measured on a dev laptop in-process (p95 ~76 ms on 4,871 films; occasional single runs >100 ms). Not a capacity claim; a real load test is Phase 6.
+- Catalog holds 4,871 films (te/hi/ta/en, top by Wikipedia-article count). No posters (Wikidata has no licensed artwork): colour placeholders. Wikipedia-article count reflects fame across Wikipedias, not regional watching.
+- Owner's signed-in browser checks for 3.7–3.9 were not separately reported.
 - mypy checks only `src/`; tests and migrations are not type-checked (would need a `py.typed`
   marker and config change). Candidate small improvement.

@@ -1,6 +1,7 @@
 """Measure GET /v1/movies latency (p50/p95) on a catalog of N synthetic movies.
 
     uv run python tests/perf/search_benchmark.py --movies 5000
+    uv run python tests/perf/search_benchmark.py --real   # the imported films only, real queries
 
 Safe for your data: everything happens inside ONE transaction that is always rolled back.
 The synthetic movies are never visible to anyone else and disappear afterwards.
@@ -14,6 +15,7 @@ import argparse
 import random
 import statistics
 import time
+import urllib.parse
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
@@ -113,6 +115,22 @@ SCENARIOS: list[tuple[str, str]] = [
     ("search: typo", "/v1/movies?q=lanturn"),
     ("search: no match", "/v1/movies?q=zzqx"),
     ("search + filter", "/v1/movies?q=river&language=te&sort=popularity"),
+]
+
+# Real searches for the imported Wikidata catalog (--real): what users of this app type.
+REAL_SCENARIOS: list[tuple[str, str]] = [
+    ("browse: most popular", "/v1/movies"),
+    ("browse: language te", "/v1/movies?language=te&sort=popularity"),
+    ("browse: te + thriller + 2015+", "/v1/movies?language=te&genre=thriller&year_from=2015"),
+    ("browse: hi, newest first", "/v1/movies?language=hi&sort=release_date"),
+    ("search: baahubali", "/v1/movies?q=baahubali"),
+    ("search: typo bahubali", "/v1/movies?q=bahubali"),
+    ("search: Telugu script", "/v1/movies?q=" + urllib.parse.quote("బాహుబలి")),
+    ("search: Hindi script", "/v1/movies?q=" + urllib.parse.quote("दिलवाले")),
+    ("search: prefix as typed", "/v1/movies?q=pus"),
+    ("search: two words", "/v1/movies?q=the%20godfather"),
+    ("search: no match", "/v1/movies?q=zzqx"),
+    ("search + filter", "/v1/movies?q=love&language=ta&sort=popularity"),
 ]
 
 
@@ -225,17 +243,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--movies", type=int, default=5000)
     parser.add_argument("--runs", type=int, default=50, help="requests per scenario")
+    parser.add_argument(
+        "--real", action="store_true", help="no synthetic movies; real queries on imported films"
+    )
     args = parser.parse_args()
+    synthetic = 0 if args.real else args.movies
+    scenarios = REAL_SCENARIOS if args.real else SCENARIOS
 
     app = create_app()
     with get_engine().connect() as connection:
         transaction = connection.begin()
         try:
             start = time.perf_counter()
-            add_synthetic_movies(connection, args.movies)
+            if synthetic:
+                add_synthetic_movies(connection, synthetic)
             total = connection.scalar(text("SELECT count(*) FROM movies WHERE NOT adult"))
             print(
-                f"catalog: {total} movies ({args.movies} synthetic, added in "
+                f"catalog: {total} movies ({synthetic} synthetic, added in "
                 f"{time.perf_counter() - start:.1f} s, will be rolled back)\n"
             )
 
@@ -247,7 +271,7 @@ def main() -> None:
             everything: list[float] = []
             print(f"{'scenario':34} {'results':>7} {'p50 ms':>8} {'p95 ms':>8} {'max ms':>8}")
             with TestClient(app) as client:
-                for name, url in SCENARIOS:
+                for name, url in scenarios:
                     result = measure(client, url, args.runs)
                     everything += result["samples"]
                     print(
